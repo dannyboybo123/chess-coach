@@ -1,10 +1,16 @@
 # page
 
-Part of the chess coach (spec docs/2026-12-12-chess-coach-design.md, plan docs/plans/2026-12-12-chess-coach-phase1.md).
+The static site in `site/` (GitHub Pages). Board = lichess chessground 10.5.0, rules = chessops 0.15.2, both from jsDelivr via the import map in `site/index.html` (chessops paths are `chessops@0.15.2/<module>/+esm`, not `/dist/...`).
+
+- `site/play.js` (pure, tested in node): `position(fen)`, `san(fen, uci)`, `normaliseUci(orig, dest, role, promotion)`, `bankToPuzzle(item)`, `judge(puzzle, uci, step) -> {ok, done, best, reply, phrase}`.
+- `site/app.js`: board, one-line explanation (✓ green / ✗ red + green arrow to the right move), Next, "N of M · m:ss", stops at the daily limit (20 min until 2027-01-28, then 60).
+- `site/style.css`: frosted glass card, light + dark themes.
+- Local preview: launch config `chess-site` in `~/.claude/launch.json` (port 8790). Node tests need `npm install` (chessops + chessground as devDependencies).
+- Checked 12 Dec on localhost only: desktop dark + mobile light; his game qIwOHVbY puzzle shows "✗ Bb4 leaves your bishop on b4 undefended — Nxb4 takes it." with the Ba3 arrow.
 
 ## Next
-- not built yet
+- Task 8: session queue (repeats, rating) and saving to Supabase replace the simple queue in app.js
 
 ---
 ## Log
-- 2026-12-12 created (Task 1)
+- 2026-12-12 built (Task 7). Rulings: pawn to last rank auto-promotes to a queen on the board; bank puzzles accept the solution move or any mate.

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess coach</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lichess-org/chessground@10.5.0/assets/chessground.base.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lichess-org/chessground@10.5.0/assets/chessground.brown.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lichess-org/chessground@10.5.0/assets/chessground.cburnett.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "@lichess-org/chessground": "https://cdn.jsdelivr.net/npm/@lichess-org/chessground@10.5.0/+esm",
+  "chessops/chess": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/chess/+esm",
+  "chessops/fen": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/fen/+esm",
+  "chessops/util": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/util/+esm",
+  "chessops/san": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/san/+esm",
+  "chessops/compat": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/compat/+esm",
+  "chessops/attacks": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/attacks/+esm",
+  "chessops/squareSet": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/squareSet/+esm"
+} }
+</script>
+</head>
+<body>
+<main class="glass">
+  <header><span id="count">Loading…</span><span id="clock">0:00</span></header>
+  <div id="board" class="board"></div>
+  <p id="line" class="line">&nbsp;</p>
+  <button id="next" hidden>Next</button>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

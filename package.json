@@ -1,0 +1,12 @@
+{
+  "name": "chess-coach",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/js/*.test.mjs"
+  },
+  "devDependencies": {
+    "@lichess-org/chessground": "^10.5.0",
+    "chessops": "^0.15.2"
+  }
+}
