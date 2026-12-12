@@ -4,11 +4,11 @@ import { chessgroundDests } from 'chessops/compat';
 import { parseUci } from 'chessops/util';
 import { makeFen } from 'chessops/fen';
 import { createClient } from '@supabase/supabase-js';
-import { position, judge, normaliseUci, attackedBy, tapActive } from './play.js';
+import { position, judge, normaliseUci, attackedBy, tapActive, puzzleTimer } from './play.js';
 import { build, limitMinutes } from './session.js';
 import { next as nextCard } from './srs.js';
 import { update as glicko, DEFAULT } from './glicko.js';
-import { makeStore, fetchAll, keyAccepted } from './store.js';
+import { makeStore, fetchAll, keyAccepted, sessionStart, profileToSave } from './store.js';
 import { renderProgress } from './progress.js';
 import { SUPABASE_URL, SUPABASE_KEY, BANK_RD } from './config.js';
 
@@ -17,7 +17,7 @@ const today = new Date().toLocaleDateString('en-CA');           // YYYY-MM-DD, l
 const THEMES = ['mateIn1', 'mateIn2', 'fork', 'pin', 'skewer', 'discoveredAttack', 'hangingPiece', 'trappedPiece',
   'backRankMate', 'deflection', 'attraction', 'capturingDefender', 'exposedKing', 'defensiveMove', 'advantage'];
 
-let client, store, queue = [], i = 0, step = 0, fen = '', started = 0, t0 = 0, missed = false;
+let client, store, queue = [], i = 0, step = 0, fen = '', started = 0, timer = puzzleTimer(0), missed = false, profileSource = 'default';
 let cards = new Map(), profile = { ...DEFAULT, started: today }, done = { ok: 0, bad: 0 }, recent = [];
 const cg = Chessground($('board'), { animation: { duration: 200 }, highlight: { lastMove: true, check: true } });
 
@@ -36,7 +36,7 @@ function setBoard(p, lastMove) {
 
 function show() {
   const p = queue[i];
-  step = 0; fen = p.fen; t0 = Date.now(); missed = false;
+  step = 0; fen = p.fen; timer = puzzleTimer(Date.now()); missed = false;
   $('count').textContent = `${i + 1} of ${queue.length}`;
   $('line').textContent = ' '; $('line').className = 'line';
   $('next').hidden = true;
@@ -64,6 +64,7 @@ function startTap(p) {
     $('tapdone').hidden = true;
     cg.set({ events: { select: undefined }, movable: { color: sideColor(p), dests: chessgroundDests(position(fen)) } });
     cg.setAutoShapes(circles(new Set(answer), 'red'));
+    timer.restart(Date.now());
   };
 }
 
@@ -74,7 +75,7 @@ function play(uci) {
 }
 
 async function record(p, uci, ok) {
-  const ms = Date.now() - t0;
+  const ms = timer.elapsed(Date.now());
   const source = p.source || 'own';
   ok ? done.ok++ : done.bad++;
   await store.save('chess_attempts', { puzzle_id: p.id, source, uci, ok, ms, step, tags: p.tags || [], at: new Date().toISOString() });
@@ -84,7 +85,8 @@ async function record(p, uci, ok) {
   if (source === 'bank' && !cache.get(`seen-${p.id}-${today}`, false)) {   // rating moves on lichess puzzles only, once a day each
     cache.set(`seen-${p.id}-${today}`, true);
     profile = { ...profile, ...glicko(profile, [{ rating: p.rating, rd: BANK_RD, score: ok ? 1 : 0 }]) };
-    await store.save('chess_profile', { id: 1, rating: profile.rating, rd: profile.rd, vol: profile.vol, started: profile.started });
+    const row = profileToSave(profile, profileSource);
+    if (row) await store.save('chess_profile', row);
   }
   cache.set('chess_cards_cache', [...cards.values()]);
   cache.set('chess_profile_cache', profile);
@@ -120,7 +122,8 @@ function tick() {
 }
 
 function finish(text = 'Done for today ✓') {
-  document.querySelector('main').innerHTML =
+  $('today').hidden = false; $('progress').hidden = true; $('toggle').textContent = 'Progress';
+  $('today').innerHTML =
     `<p class="done">${text}<br><small>${done.ok} right · ${done.bad} to repeat · puzzle rating ${Math.round(profile.rating)}</small></p>`;
 }
 
@@ -154,7 +157,8 @@ async function load(key) {
   if (keyAccepted(pr) === false) return askKey('Key not accepted. Check it and type it again.');
   const cardRows = c.error ? cache.get('chess_cards_cache', []) : c.data;
   cards = new Map(cardRows.map(r => [r.puzzle_id, r]));
-  profile = pr.error || !pr.data?.length ? cache.get('chess_profile_cache', profile) : pr.data[0];
+  if (!pr.error && pr.data?.length) { profile = pr.data[0]; profileSource = 'server'; }
+  else if (cache.get('chess_profile_cache', null)) { profile = cache.get('chess_profile_cache', profile); profileSource = 'cache'; }
   const attempts = at.error ? [] : at.data;
   recent = attempts;
 
@@ -170,7 +174,8 @@ async function load(key) {
   const bank = Object.fromEntries(await Promise.all(THEMES.map(async t => [t, await fetchJson(`data/bank/${t}.json`)])));
   queue = build(today, own, bank, [...cards.values()], profile, attempts);
   if (!queue.length) return finish('Nothing due today ✓');
-  started = Date.now();
+  started = sessionStart(localStorage, today, Date.now());
+  if (Date.now() - started >= limitMinutes(today) * 60000) return finish();   // time already used today (reload)
   setInterval(tick, 1000);
   show();
 }
