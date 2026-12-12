@@ -1,4 +1,4 @@
-# Architect · 2026-12-12 04:30
+# Architect · 2026-12-12 04:32
 
 Written by `py architect.py` from each module's HANDOFF.md.
 
@@ -8,8 +8,8 @@ Written by `py architect.py` from each module's HANDOFF.md.
 | engine | 2026-12-12 04:27 | 2026-12-12 04:26 | YES | used by puzzler (Task 4) and progress drops (Task 10) |
 | fetch | 2026-12-12 03:49 | 2026-12-12 03:49 | no | used by publish/nightly.py (Task 11) |
 | page | - | 2026-12-12 03:48 | no | not built yet |
-| phrases | - | 2026-12-12 03:48 | no | not built yet |
+| phrases | 2026-12-12 04:32 | 2026-12-12 04:32 | no | used by publish/nightly.py (Task 11); page shows `phrase` (Task 7) |
 | progress | - | 2026-12-12 03:48 | no | not built yet |
 | publish | - | 2026-12-12 03:48 | no | not built yet |
-| puzzler | 2026-12-12 04:30 | 2026-12-12 04:30 | no | phrases (Task 5) reads `answers[uci].refutation/tags` |
+| puzzler | 2026-12-12 04:31 | 2026-12-12 04:30 | YES | phrases (Task 5) reads `answers[uci].refutation/tags` |
 | store | - | 2026-12-12 03:48 | no | not built yet |

@@ -1,0 +1,34 @@
+{
+  "order": ["mate", "fork", "pin", "skewer", "discoveredAttack", "hangingPiece", "trappedPiece", "backRankMate",
+            "deflection", "attraction", "capturingDefender", "exposedKing", "advantage"],
+  "wrong": {
+    "mate": "{move} allows mate: {line}.",
+    "backRankMate": "{move} allows a back-rank mate: {line}.",
+    "fork": "{move} allows a fork: {reply} attacks {targets} at once.",
+    "pin": "{move} walks into a pin on the {line}.",
+    "skewer": "{move} allows a skewer: {reply} hits your {piece} on {square} and what stands behind it.",
+    "discoveredAttack": "{move} allows a discovered attack: after {reply} a hidden piece hits yours.",
+    "hangingPiece": "{move} leaves your {piece} on {square} undefended — {reply} takes it.",
+    "trappedPiece": "{move} leaves your {piece} on {square} with no way out.",
+    "deflection": "{move} lets {reply} pull one of your defenders away.",
+    "attraction": "{move} lets {reply} drag your piece onto a bad square.",
+    "capturingDefender": "{move} lets {reply} take the piece that was guarding the rest.",
+    "exposedKing": "{move} opens your king — {reply} goes after it."
+  },
+  "small": "{move} is slightly weaker — {best} was better.",
+  "fallback": "{move} loses about {pawns} pawns — {best} was safer.",
+  "ok_best": "✓ Best.",
+  "ok_other": "✓ Also good. Best was {best}.",
+  "best_missed": "{best} wins: {reason}.",
+  "best_avoid": "{best} keeps everything safe.",
+  "reasons": {
+    "mate": "it leads to mate",
+    "fork": "it attacks two pieces at once",
+    "pin": "it pins a piece",
+    "skewer": "it skewers two pieces on one line",
+    "hangingPiece": "the {piece} on {square} was free",
+    "discoveredAttack": "it uncovers an attack",
+    "trappedPiece": "the {piece} on {square} is trapped",
+    "default": "it wins material"
+  }
+}

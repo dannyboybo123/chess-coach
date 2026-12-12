@@ -66,7 +66,7 @@ def build_puzzle(err: ErrorPos, eng: Engine) -> dict | None:
     best = max(moves, key=lambda u: moves[u]["cp"])
     answers = {}
     for u, v in moves.items():
-        a = {"ok": v["loss"] < OK_LOSS, "loss": v["loss"], "refutation": [], "tags": []}
+        a = {"ok": v["loss"] < OK_LOSS, "loss": v["loss"], "cp": v["cp"], "refutation": [], "tags": []}
         if v["loss"] >= KEEP_PLAYED:
             a["refutation"] = v["pv"][1:4] if len(v["pv"]) >= 4 else v["pv"][1:2]
             a["tags"] = tags_for(err.fen_before, [u] + a["refutation"], -v["cp"])

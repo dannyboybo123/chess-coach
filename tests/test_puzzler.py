@@ -26,6 +26,7 @@ def test_not_recapturing_is_an_avoid_puzzle(eng):
     p = build_puzzle(_err("a2a3"), eng)
     assert p["kind"] == "avoid" and p["side"] == "w" and p["last_move"] == "g4f3"
     assert not p["answers"]["a2a3"]["ok"]
+    assert p["answers"]["a2a3"]["cp"] < p["answers"]["d1f3"]["cp"]
     assert p["answers"]["a2a3"]["refutation"]          # black's punishing line
     assert p["answers"]["a2a3"]["tags"]                # lichess tagger labelled it
     assert p["tags"] == p["answers"]["a2a3"]["tags"]

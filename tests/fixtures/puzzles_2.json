@@ -1,0 +1,1337 @@
+[
+ {
+  "id": "qIwOHVbY-20",
+  "fen": "r1bqk2r/ppp3p1/2np1n2/2B1p1pp/2B1P3/2NP1Q2/PPP2PPP/R4RK1 w kq - 2 11",
+  "side": "w",
+  "last_move": "g4f6",
+  "kind": "avoid",
+  "best": "c5a3",
+  "answers": {
+   "c5a3": {
+    "ok": true,
+    "loss": 0.0,
+    "cp": -53,
+    "refutation": [],
+    "tags": []
+   },
+   "f3g3": {
+    "ok": false,
+    "loss": 0.412,
+    "cp": -305,
+    "refutation": [
+     "d6c5",
+     "f2f4",
+     "f6g4"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "h2h4": {
+    "ok": false,
+    "loss": 0.417,
+    "cp": -309,
+    "refutation": [
+     "d6c5",
+     "h4g5",
+     "c6d4"
+    ],
+    "tags": [
+     "advantage",
+     "short"
+    ]
+   },
+   "f3e3": {
+    "ok": false,
+    "loss": 0.42,
+    "cp": -311,
+    "refutation": [
+     "d6c5",
+     "e3g5",
+     "d8e7"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "short"
+    ]
+   },
+   "c5a7": {
+    "ok": false,
+    "loss": 0.56,
+    "cp": -428,
+    "refutation": [
+     "a8a7",
+     "c3b5",
+     "a7a8"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c5d6": {
+    "ok": false,
+    "loss": 0.561,
+    "cp": -429,
+    "refutation": [
+     "c7d6",
+     "f3e3",
+     "f6g4"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "a2a4": {
+    "ok": false,
+    "loss": 0.579,
+    "cp": -447,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "d8e7"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "h2h3": {
+    "ok": false,
+    "loss": 0.606,
+    "cp": -475,
+    "refutation": [
+     "d6c5",
+     "f3g3",
+     "g5g4"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "a2a3": {
+    "ok": false,
+    "loss": 0.61,
+    "cp": -479,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "f6g4"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "a1b1": {
+    "ok": false,
+    "loss": 0.618,
+    "cp": -488,
+    "refutation": [
+     "g5g4",
+     "f3e3",
+     "d6c5"
+    ],
+    "tags": [
+     "advantage",
+     "short"
+    ]
+   },
+   "c4b3": {
+    "ok": false,
+    "loss": 0.623,
+    "cp": -493,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "f6d7"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "a1e1": {
+    "ok": false,
+    "loss": 0.624,
+    "cp": -494,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "f6g4"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c3d5": {
+    "ok": false,
+    "loss": 0.624,
+    "cp": -494,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "c8e6"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "a1d1": {
+    "ok": false,
+    "loss": 0.624,
+    "cp": -495,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "d8e7"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "f3e2": {
+    "ok": false,
+    "loss": 0.633,
+    "cp": -505,
+    "refutation": [
+     "d6c5",
+     "e2e3",
+     "f6d7"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "a1c1": {
+    "ok": false,
+    "loss": 0.635,
+    "cp": -507,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "f6d7"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "b2b3": {
+    "ok": false,
+    "loss": 0.637,
+    "cp": -510,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "f6g4"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "d3d4": {
+    "ok": false,
+    "loss": 0.638,
+    "cp": -511,
+    "refutation": [
+     "d6c5",
+     "d4e5",
+     "c6e5"
+    ],
+    "tags": [
+     "advantage",
+     "short"
+    ]
+   },
+   "b2b4": {
+    "ok": false,
+    "loss": 0.668,
+    "cp": -548,
+    "refutation": [
+     "d6c5"
+    ],
+    "tags": [
+     "advantage",
+     "oneMove"
+    ]
+   },
+   "c4b5": {
+    "ok": false,
+    "loss": 0.67,
+    "cp": -550,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "f6d7"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "f1c1": {
+    "ok": false,
+    "loss": 0.67,
+    "cp": -550,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "d8e7"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c3a4": {
+    "ok": false,
+    "loss": 0.676,
+    "cp": -558,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "f6g4"
+    ],
+    "tags": [
+     "advantage",
+     "short"
+    ]
+   },
+   "c5b4": {
+    "ok": false,
+    "loss": 0.678,
+    "cp": -561,
+    "refutation": [
+     "c6b4",
+     "f3g3",
+     "f6g4"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c3b5": {
+    "ok": false,
+    "loss": 0.679,
+    "cp": -563,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "d8e7"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "f1e1": {
+    "ok": false,
+    "loss": 0.679,
+    "cp": -563,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "f6g4"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "f3d1": {
+    "ok": false,
+    "loss": 0.679,
+    "cp": -563,
+    "refutation": [
+     "d6c5",
+     "d1d2",
+     "f6g4"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "g1h1": {
+    "ok": false,
+    "loss": 0.682,
+    "cp": -567,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "f6g4"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "f1d1": {
+    "ok": false,
+    "loss": 0.689,
+    "cp": -576,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "d8e7"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "g2g3": {
+    "ok": false,
+    "loss": 0.698,
+    "cp": -590,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "c6d4"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "f1b1": {
+    "ok": false,
+    "loss": 0.698,
+    "cp": -590,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "d8e7"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c4d5": {
+    "ok": false,
+    "loss": 0.709,
+    "cp": -606,
+    "refutation": [
+     "d6c5",
+     "f3e3",
+     "f6d7"
+    ],
+    "tags": [
+     "crushing",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c3b1": {
+    "ok": false,
+    "loss": 0.723,
+    "cp": -628,
+    "refutation": [
+     "d6c5",
+     "b1c3",
+     "h5h4"
+    ],
+    "tags": [
+     "crushing",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c3d1": {
+    "ok": false,
+    "loss": 0.727,
+    "cp": -636,
+    "refutation": [
+     "d6c5",
+     "d1c3",
+     "d8e7"
+    ],
+    "tags": [
+     "crushing",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c3e2": {
+    "ok": false,
+    "loss": 0.731,
+    "cp": -642,
+    "refutation": [
+     "c8g4",
+     "f3e3",
+     "g4e2"
+    ],
+    "tags": [
+     "crushing",
+     "short"
+    ]
+   },
+   "c5b6": {
+    "ok": false,
+    "loss": 0.736,
+    "cp": -652,
+    "refutation": [
+     "a7b6",
+     "f3e3",
+     "f6g4"
+    ],
+    "tags": [
+     "crushing",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c5e3": {
+    "ok": false,
+    "loss": 0.746,
+    "cp": -670,
+    "refutation": [
+     "c8g4",
+     "f3g3",
+     "h5h4"
+    ],
+    "tags": [
+     "crushing",
+     "short"
+    ]
+   },
+   "c5d4": {
+    "ok": false,
+    "loss": 0.756,
+    "cp": -689,
+    "refutation": [
+     "c6d4",
+     "f3g3",
+     "c8g4"
+    ],
+    "tags": [
+     "crushing",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c4a6": {
+    "ok": false,
+    "loss": 0.77,
+    "cp": -718,
+    "refutation": [
+     "b7a6",
+     "d3d4",
+     "e5d4"
+    ],
+    "tags": [
+     "crushing",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "g2g4": {
+    "ok": false,
+    "loss": 0.779,
+    "cp": -739,
+    "refutation": [
+     "d6c5",
+     "g4h5",
+     "c6d4"
+    ],
+    "tags": [
+     "crushing",
+     "short"
+    ]
+   },
+   "c4f7": {
+    "ok": false,
+    "loss": 0.787,
+    "cp": -757,
+    "refutation": [
+     "e8f7",
+     "c5a3",
+     "c8e6"
+    ],
+    "tags": [
+     "crushing",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c4g8": {
+    "ok": false,
+    "loss": 0.788,
+    "cp": -760,
+    "refutation": [
+     "h8g8",
+     "d3d4",
+     "e5d4"
+    ],
+    "tags": [
+     "crushing",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c4e6": {
+    "ok": false,
+    "loss": 0.804,
+    "cp": -803,
+    "refutation": [
+     "c8e6",
+     "c5a3",
+     "g5g4"
+    ],
+    "tags": [
+     "crushing",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "f3f6": {
+    "ok": false,
+    "loss": 0.828,
+    "cp": -884,
+    "refutation": [
+     "g7f6",
+     "c5e3",
+     "c6a5"
+    ],
+    "tags": [
+     "crushing",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "f3f4": {
+    "ok": false,
+    "loss": 0.832,
+    "cp": -896,
+    "refutation": [
+     "g5f4",
+     "c5a3",
+     "f4f3"
+    ],
+    "tags": [
+     "crushing",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "f3h5": {
+    "ok": false,
+    "loss": 0.832,
+    "cp": -896,
+    "refutation": [
+     "h8h5",
+     "c5e3",
+     "c6a5"
+    ],
+    "tags": [
+     "crushing",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "f3h3": {
+    "ok": false,
+    "loss": 0.835,
+    "cp": -909,
+    "refutation": [
+     "c8h3",
+     "c5e3",
+     "c6a5"
+    ],
+    "tags": [
+     "crushing",
+     "short"
+    ]
+   },
+   "f3g4": {
+    "ok": false,
+    "loss": 0.839,
+    "cp": -925,
+    "refutation": [
+     "h5g4",
+     "c5a3",
+     "c6a5"
+    ],
+    "tags": [
+     "crushing",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "f3f5": {
+    "ok": false,
+    "loss": 0.84,
+    "cp": -932,
+    "refutation": [
+     "c8f5",
+     "c5e3",
+     "f5d7"
+    ],
+    "tags": [
+     "crushing",
+     "defensiveMove",
+     "short"
+    ]
+   }
+  },
+  "tags": [
+   "advantage",
+   "hangingPiece",
+   "short"
+  ],
+  "played": "c5b4",
+  "game_url": "",
+  "date": "2026-12-12"
+ },
+ {
+  "id": "qIwOHVbY-18",
+  "fen": "r1bqk2r/ppp3p1/2np4/2B1p1pp/2B1P1n1/2NP4/PPP2PPP/R2Q1RK1 w kq - 0 10",
+  "side": "w",
+  "last_move": "f6g5",
+  "kind": "avoid",
+  "best": "c5e3",
+  "answers": {
+   "c5e3": {
+    "ok": true,
+    "loss": 0.0,
+    "cp": 73,
+    "refutation": [],
+    "tags": []
+   },
+   "c5a3": {
+    "ok": true,
+    "loss": 0.06,
+    "cp": 40,
+    "refutation": [],
+    "tags": []
+   },
+   "f2f3": {
+    "ok": false,
+    "loss": 0.346,
+    "cp": -117,
+    "refutation": [
+     "g4h2",
+     "g1h2",
+     "d6c5"
+    ],
+    "tags": [
+     "equality",
+     "short"
+    ]
+   },
+   "h2h3": {
+    "ok": false,
+    "loss": 0.561,
+    "cp": -248,
+    "refutation": [
+     "d6c5",
+     "h3g4",
+     "h5g4"
+    ],
+    "tags": [
+     "advantage",
+     "short"
+    ]
+   },
+   "d1f3": {
+    "ok": false,
+    "loss": 0.611,
+    "cp": -282,
+    "refutation": [
+     "h8f8",
+     "f3h3",
+     "h5h4"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "short"
+    ]
+   },
+   "c5a7": {
+    "ok": false,
+    "loss": 0.747,
+    "cp": -388,
+    "refutation": [
+     "a8a7",
+     "h2h3",
+     "g4f6"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c5d6": {
+    "ok": false,
+    "loss": 0.774,
+    "cp": -412,
+    "refutation": [
+     "c7d6",
+     "d1d2",
+     "g4h6"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "f2f4": {
+    "ok": false,
+    "loss": 0.806,
+    "cp": -443,
+    "refutation": [
+     "d6c5",
+     "f4f5",
+     "g4e3"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c3d5": {
+    "ok": false,
+    "loss": 0.813,
+    "cp": -450,
+    "refutation": [
+     "d6c5",
+     "h2h3",
+     "g4f6"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "d1d2": {
+    "ok": false,
+    "loss": 0.839,
+    "cp": -477,
+    "refutation": [
+     "d6c5",
+     "h2h4",
+     "g5h4"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "d3d4": {
+    "ok": false,
+    "loss": 0.846,
+    "cp": -484,
+    "refutation": [
+     "d6c5",
+     "d4c5",
+     "d8d1"
+    ],
+    "tags": [
+     "advantage",
+     "discoveredAttack",
+     "short"
+    ]
+   },
+   "b2b4": {
+    "ok": false,
+    "loss": 0.85,
+    "cp": -489,
+    "refutation": [
+     "d6c5",
+     "a2a3",
+     "c6d4"
+    ],
+    "tags": [
+     "advantage",
+     "short"
+    ]
+   },
+   "a2a3": {
+    "ok": false,
+    "loss": 0.867,
+    "cp": -509,
+    "refutation": [
+     "d6c5",
+     "b2b4",
+     "g4f6"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "a2a4": {
+    "ok": false,
+    "loss": 0.869,
+    "cp": -511,
+    "refutation": [
+     "d6c5",
+     "h2h3",
+     "g4f6"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c5b4": {
+    "ok": false,
+    "loss": 0.89,
+    "cp": -536,
+    "refutation": [
+     "c6b4",
+     "h2h3",
+     "g4f6"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "b2b3": {
+    "ok": false,
+    "loss": 0.894,
+    "cp": -542,
+    "refutation": [
+     "d6c5",
+     "h2h3",
+     "g4f6"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c3a4": {
+    "ok": false,
+    "loss": 0.9,
+    "cp": -550,
+    "refutation": [
+     "d6c5",
+     "d1d2",
+     "d8e7"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "short"
+    ]
+   },
+   "a1b1": {
+    "ok": false,
+    "loss": 0.903,
+    "cp": -554,
+    "refutation": [
+     "d6c5",
+     "h2h3",
+     "g4f6"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "h2h4": {
+    "ok": false,
+    "loss": 0.906,
+    "cp": -557,
+    "refutation": [
+     "d6c5",
+     "d1d2",
+     "g5h4"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "a1c1": {
+    "ok": false,
+    "loss": 0.906,
+    "cp": -558,
+    "refutation": [
+     "d6c5",
+     "h2h3",
+     "g4f6"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "d1c1": {
+    "ok": false,
+    "loss": 0.913,
+    "cp": -567,
+    "refutation": [
+     "d6c5",
+     "h2h3",
+     "g4h6"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c4b3": {
+    "ok": false,
+    "loss": 0.916,
+    "cp": -571,
+    "refutation": [
+     "d6c5",
+     "h2h3",
+     "g4f6"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c3e2": {
+    "ok": false,
+    "loss": 0.924,
+    "cp": -583,
+    "refutation": [
+     "d6c5",
+     "h2h3",
+     "g4f6"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c3b5": {
+    "ok": false,
+    "loss": 0.926,
+    "cp": -585,
+    "refutation": [
+     "d6c5",
+     "h2h3",
+     "g4f6"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "d1e1": {
+    "ok": false,
+    "loss": 0.928,
+    "cp": -588,
+    "refutation": [
+     "d6c5",
+     "h2h3",
+     "g4h6"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "f1e1": {
+    "ok": false,
+    "loss": 0.929,
+    "cp": -590,
+    "refutation": [
+     "d6c5",
+     "c3d5",
+     "h5h4"
+    ],
+    "tags": [
+     "advantage",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c5b6": {
+    "ok": false,
+    "loss": 0.932,
+    "cp": -594,
+    "refutation": [
+     "a7b6",
+     "h2h3",
+     "g4f6"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c4b5": {
+    "ok": false,
+    "loss": 0.933,
+    "cp": -596,
+    "refutation": [
+     "d6c5",
+     "d1f3",
+     "c8e6"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "g2g3": {
+    "ok": false,
+    "loss": 0.933,
+    "cp": -596,
+    "refutation": [
+     "d6c5",
+     "c3d5",
+     "c6d4"
+    ],
+    "tags": [
+     "advantage",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "g1h1": {
+    "ok": false,
+    "loss": 0.935,
+    "cp": -599,
+    "refutation": [],
+    "tags": []
+   },
+   "d1e2": {
+    "ok": false,
+    "loss": 0.938,
+    "cp": -603,
+    "refutation": [
+     "d6c5",
+     "f2f3",
+     "g4h6"
+    ],
+    "tags": [
+     "crushing",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c4d5": {
+    "ok": false,
+    "loss": 0.943,
+    "cp": -611,
+    "refutation": [
+     "d6c5",
+     "c3a4",
+     "d8e7"
+    ],
+    "tags": [
+     "crushing",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c4f7": {
+    "ok": false,
+    "loss": 0.956,
+    "cp": -633,
+    "refutation": [
+     "e8f7",
+     "c5e3",
+     "f7g6"
+    ],
+    "tags": [
+     "crushing",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "d1b1": {
+    "ok": false,
+    "loss": 0.962,
+    "cp": -642,
+    "refutation": [
+     "d6c5",
+     "h2h3",
+     "g4f6"
+    ],
+    "tags": [
+     "crushing",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c3b1": {
+    "ok": false,
+    "loss": 0.97,
+    "cp": -656,
+    "refutation": [
+     "d6c5",
+     "h2h3",
+     "g4f6"
+    ],
+    "tags": [
+     "crushing",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c4g8": {
+    "ok": false,
+    "loss": 0.972,
+    "cp": -661,
+    "refutation": [
+     "d6c5",
+     "g8b3",
+     "h5h4"
+    ],
+    "tags": [
+     "crushing",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c4a6": {
+    "ok": false,
+    "loss": 0.977,
+    "cp": -669,
+    "refutation": [
+     "d6c5",
+     "a6c4",
+     "c6d4"
+    ],
+    "tags": [
+     "crushing",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "c5d4": {
+    "ok": false,
+    "loss": 0.986,
+    "cp": -687,
+    "refutation": [
+     "c6d4",
+     "c3e2",
+     "d4e2"
+    ],
+    "tags": [
+     "crushing",
+     "hangingPiece",
+     "kingsideAttack",
+     "short"
+    ]
+   },
+   "c4e6": {
+    "ok": false,
+    "loss": 1.025,
+    "cp": -775,
+    "refutation": [
+     "c8e6",
+     "c5e3",
+     "e8g8"
+    ],
+    "tags": [
+     "castling",
+     "crushing",
+     "defensiveMove",
+     "hangingPiece",
+     "short"
+    ]
+   },
+   "d1g4": {
+    "ok": false,
+    "loss": 1.062,
+    "cp": -893,
+    "refutation": [
+     "h5g4",
+     "f2f4",
+     "g5f4"
+    ],
+    "tags": [
+     "crushing",
+     "hangingPiece",
+     "short"
+    ]
+   }
+  },
+  "tags": [
+   "advantage",
+   "defensiveMove",
+   "short"
+  ],
+  "played": "d1f3",
+  "game_url": "",
+  "date": "2026-12-12"
+ }
+]
