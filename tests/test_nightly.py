@@ -60,10 +60,13 @@ def test_one_bad_game_does_not_stop_the_night(tmp_path):
     bad = Game("chesscom", "bad", 1, "w", ["e4", "Kz9"], "blitz", None, "u")       # unreadable move
     good = Game("lichess", "good", 2, "w", ["e4", "e5"], "blitz", None, "u", 1100)
     now = dt.datetime(2026, 12, 12, 23, 0)
+    (tmp_path / "data" / "state.json").write_text('{"lichess": 0, "chesscom": 0}')
     r = run(now, now + dt.timedelta(minutes=65), root=tmp_path, fetcher=lambda since: [bad, good], publish=False,
             history_fetcher=lambda: [])
     assert r.games == 1 and any("bad" in n for n in r.notes)
-    assert (tmp_path / "data" / "state.json").read_text() == '{"last_ms": 2}'
+    import json as _j
+    st = _j.loads((tmp_path / "data" / "state.json").read_text())
+    assert st["lichess"] == 2 and st["chesscom"] == 1      # the unreadable game is not retried every night
     assert (tmp_path / "site" / "data" / "progress.json").exists()
 
 
@@ -95,3 +98,81 @@ def test_published_puzzle_is_trimmed_to_what_the_page_uses():
     assert set(t) == {"id", "fen", "side", "last_move", "kind", "best", "tags", "date", "game_url", "answers"}
     assert all(set(a) == {"ok", "phrase"} for a in t["answers"].values())
     assert len(_json.dumps(t)) < len(_json.dumps(full)) / 2
+
+
+def _real_game():
+    import json as _j
+    from pathlib import Path as _P
+    from fetch.fetch import normalise_lichess
+    return normalise_lichess(_j.loads((_P(__file__).parent / "fixtures" / "lichess_qIwOHVbY.json").read_text(encoding="utf-8")))
+
+
+def test_a_fresh_lock_stops_a_second_run(tmp_path):
+    f = _site(tmp_path)
+    (tmp_path / "data" / "nightly.lock").write_text(dt.datetime.now().isoformat())
+    now = dt.datetime(2026, 12, 12, 23, 0)
+    r = run(now, now + dt.timedelta(minutes=65), root=tmp_path, fetcher=lambda s: [], engine_path=lambda: "sf", publish=False)
+    assert r.reason == "locked" and f.read_text(encoding="utf-8") == '[{"id": "old-1"}]'
+
+
+def test_a_stale_lock_is_ignored_and_removed(tmp_path):
+    _site(tmp_path)
+    lock = tmp_path / "data" / "nightly.lock"
+    lock.write_text((dt.datetime.now() - dt.timedelta(hours=4)).isoformat())
+    now = dt.datetime(2026, 12, 12, 23, 0)
+    r = run(now, now + dt.timedelta(minutes=65), root=tmp_path, fetcher=lambda s: [], engine_path=lambda: None, publish=False)
+    assert r.reason == "no-stockfish" and not lock.exists()
+
+
+def test_without_state_the_run_starts_three_days_back(tmp_path):
+    _site(tmp_path)
+    seen = []
+    now = dt.datetime(2026, 12, 12, 23, 0)
+
+    def fetcher(since):
+        seen.append(since)
+        raise OSError("stop here")
+    run(now, now + dt.timedelta(minutes=65), root=tmp_path, fetcher=fetcher, engine_path=lambda: "sf", publish=False)
+    three = int((now - dt.timedelta(days=3)).timestamp() * 1000)
+    assert seen == [{"lichess": three, "chesscom": three}]
+
+
+def test_old_state_format_is_read_for_both_sites(tmp_path):
+    _site(tmp_path)
+    (tmp_path / "data" / "state.json").write_text('{"last_ms": 77}')
+    assert nightly._state(tmp_path, dt.datetime(2026, 12, 12)) == {"lichess": 77, "chesscom": 77}
+
+
+def test_game_rows_are_deduplicated_when_read(tmp_path):
+    p = tmp_path / "games.jsonl"
+    p.write_text('{"site":"lichess","id":"a","drops":1}\n{"site":"lichess","id":"a","drops":2}\n{"site":"chesscom","id":"a","drops":0}\n')
+    rows = nightly.read_rows(p)
+    assert len(rows) == 2 and next(r for r in rows if r["site"] == "lichess")["drops"] == 2
+
+
+@pytest.mark.engine
+@pytest.mark.skipif(not stockfish_path(), reason="Stockfish not installed")
+def test_real_game_makes_published_puzzles(tmp_path):
+    _site(tmp_path)
+    g = _real_game()
+    now = dt.datetime(2026, 12, 12, 23, 0)
+    r = run(now, now + dt.timedelta(minutes=65), root=tmp_path, fetcher=lambda s: [g], publish=False, history_fetcher=lambda: [])
+    import json as _j
+    site = _j.loads((tmp_path / "site" / "data" / "puzzles.json").read_text(encoding="utf-8"))
+    ids = {p["id"] for p in site}
+    assert r.games == 1 and r.puzzles >= 2 and {"qIwOHVbY-18", "qIwOHVbY-20"} <= ids
+    p20 = next(p for p in site if p["id"] == "qIwOHVbY-20")
+    assert p20["game_url"] == "https://lichess.org/qIwOHVbY" and set(p20["answers"]["c5b4"]) == {"ok", "phrase"}
+
+
+@pytest.mark.engine
+@pytest.mark.skipif(not stockfish_path(), reason="Stockfish not installed")
+def test_deadline_reached_mid_run_keeps_what_was_done(tmp_path):
+    _site(tmp_path)
+    g1 = _real_game()
+    g2 = Game("lichess", "late", g1.played_ms + 1, "w", ["e4", "e5"], "blitz", None, "u", 1100)
+    now = dt.datetime(2026, 12, 12, 23, 0)
+    ticks = iter([now, now + dt.timedelta(hours=2)])      # second check is past 00:05
+    r = run(now, now + dt.timedelta(minutes=65), root=tmp_path, fetcher=lambda s: [g1, g2], publish=False,
+            history_fetcher=lambda: [], clock=lambda: next(ticks))
+    assert r.games == 1 and "stopped at the deadline" in r.notes and r.puzzles >= 2

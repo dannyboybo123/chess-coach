@@ -14,3 +14,4 @@ Downloads his new games from lichess (`danielzakharov97`) and chess.com (`odin_v
 ## Log
 - 2026-12-12 built (Task 2); Ruling: added `url` to Game for the puzzle's game link.
 - 2026-12-12 Game gained rating (his rating in that game) for the progress lines.
+- 2026-12-12 fetch_new(since) takes {"lichess": ms, "chesscom": ms} (an int means both).

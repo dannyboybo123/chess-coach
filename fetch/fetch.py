@@ -63,11 +63,15 @@ def _get(url: str, accept: str | None = None) -> str:
         return r.read().decode("utf-8")
 
 
-def fetch_new(since_ms: int) -> list[Game]:
+def fetch_new(since: dict | int) -> list[Game]:
+    """games after each site's last seen time: {"lichess": ms, "chesscom": ms} (an int means both)."""
+    if isinstance(since, int):
+        since = {"lichess": since, "chesscom": since}
     out: list[Game] = []
-    nd = _get(f"https://lichess.org/api/games/user/{LI_USER}?since={since_ms + 1}&evals=true&moves=true",
+    nd = _get(f"https://lichess.org/api/games/user/{LI_USER}?since={since['lichess'] + 1}&evals=true&moves=true",
               "application/x-ndjson")
     out += [g for g in (normalise_lichess(json.loads(l)) for l in nd.splitlines() if l.strip()) if g]
+    since_ms = since["chesscom"]
     first = dt.datetime.fromtimestamp(since_ms / 1000).strftime("%Y/%m")
     archives = json.loads(_get(f"https://api.chess.com/pub/player/{CC_USER}/games/archives"))["archives"]
     for a in archives:

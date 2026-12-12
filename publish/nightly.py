@@ -50,9 +50,32 @@ def _log(root: Path, r: Report, started: dt.datetime) -> None:
         f.write(json.dumps({"at": started.isoformat(timespec="seconds"), **asdict(r)}) + "\n")
 
 
-def _state(root: Path) -> int:
+SITES = ("lichess", "chesscom")
+LOCK_STALE = dt.timedelta(hours=3)
+
+
+def _state(root: Path, now: dt.datetime | None = None) -> dict:
+    """last game time per site (ms). No file yet: start three days back, not from his first game."""
     p = root / "data" / "state.json"
-    return json.loads(p.read_text())["last_ms"] if p.exists() else 0
+    if p.exists():
+        st = json.loads(p.read_text())
+        if "last_ms" in st:                                 # the format before 12 Dec
+            return {s: st["last_ms"] for s in SITES}
+        return {s: st.get(s, 0) for s in SITES}
+    start = int(((now or dt.datetime.now()) - dt.timedelta(days=3)).timestamp() * 1000)
+    return {s: start for s in SITES}
+
+
+def read_rows(path: Path) -> list:
+    """games.jsonl, one row per (site, id): a repeated or crashed run must not count a game twice."""
+    if not path.exists():
+        return []
+    rows = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            r = json.loads(line)
+            rows[(r["site"], r["id"])] = r
+    return list(rows.values())
 
 
 def _publish(root: Path) -> bool:
@@ -66,13 +89,31 @@ def _publish(root: Path) -> bool:
     return bool(split) and git("push", "-f", "origin", f"{split}:refs/heads/gh-pages").returncode == 0
 
 
-def run(now: dt.datetime, deadline: dt.datetime | None, root: Path = ROOT, fetcher=None, engine_path=None,
-        publish: bool = True, games=None, history_fetcher=None) -> Report:
-    r = Report()
-    clock = lambda: now + dt.timedelta(seconds=time.monotonic() - t_start)
-    t_start = time.monotonic()
+def run(now: dt.datetime, deadline: dt.datetime | None, root: Path = ROOT, **kw) -> Report:
+    """one run at a time: a fresh lock file (under 3 h old) means another run is busy."""
     if deadline and now >= deadline:
-        r.reason = "deadline"; _log(root, r, now); return r
+        r = Report(reason="deadline"); _log(root, r, now); return r
+    lock = root / "data" / "nightly.lock"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    if lock.exists():
+        try:
+            age = dt.datetime.now() - dt.datetime.fromisoformat(lock.read_text().strip())
+        except ValueError:
+            age = LOCK_STALE
+        if age < LOCK_STALE:
+            r = Report(reason="locked"); _log(root, r, now); return r
+    lock.write_text(dt.datetime.now().isoformat())
+    try:
+        return _run(now, deadline, root, **kw)
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+def _run(now, deadline, root, fetcher=None, engine_path=None, publish=True, games=None, history_fetcher=None,
+         clock=None) -> Report:
+    r = Report()
+    t_start = time.monotonic()
+    clock = clock or (lambda: now + dt.timedelta(seconds=time.monotonic() - t_start))
     from engine.engine import stockfish_path
     path = (engine_path or stockfish_path)()
     if not path:
@@ -86,12 +127,12 @@ def run(now: dt.datetime, deadline: dt.datetime | None, root: Path = ROOT, fetch
     if games is None:
         from fetch.fetch import fetch_new
         try:
-            games = (fetcher or fetch_new)(_state(root))
+            games = (fetcher or fetch_new)(_state(root, now))
         except Exception as ex:
             r.reason = "fetch-failed"; r.notes.append(str(ex)); _log(root, r, now); return r
     rows_file = root / "data" / "games.jsonl"
     puzzles_file = root / "site" / "data" / "puzzles.json"
-    new_puzzles, last_ms = [], _state(root)
+    new_puzzles, last_ms = [], _state(root, now)
     full_file = root / "data" / "puzzles_full.json"
     src = full_file if full_file.exists() else puzzles_file
     old = json.loads(src.read_text(encoding="utf-8")) if src.exists() else []
@@ -102,7 +143,7 @@ def run(now: dt.datetime, deadline: dt.datetime | None, root: Path = ROOT, fetch
         puzzles_file.parent.mkdir(parents=True, exist_ok=True)
         puzzles_file.write_text(json.dumps([trim(p) if "answers" in p else p for p in merged], ensure_ascii=False,
                                            separators=(",", ":")), encoding="utf-8")
-        (root / "data" / "state.json").write_text(json.dumps({"last_ms": last_ms}))
+        (root / "data" / "state.json").write_text(json.dumps(last_ms))
 
     with Engine(path) as eng, open(rows_file, "a", encoding="utf-8") as rows_out:
         for k, g in enumerate(games, 1):
@@ -119,17 +160,18 @@ def run(now: dt.datetime, deadline: dt.datetime | None, root: Path = ROOT, fetch
                         built.append(attach(p))
             except Exception as ex:
                 r.notes.append(f"skipped {g.site} {g.id}: {type(ex).__name__}: {ex}")
+                last_ms[g.site] = max(last_ms[g.site], g.played_ms)   # unreadable now = unreadable tomorrow
                 continue
             r.games += 1; r.errors += len(errs)
             new_puzzles += built
             rows_out.write(json.dumps({"site": g.site, "id": g.id, "played_ms": g.played_ms, "speed": g.speed,
                                        "rating": g.rating, "drops": sum(is_simple_drop(e) for e in errs)}) + "\n")
-            last_ms = max(last_ms, g.played_ms)
+            last_ms[g.site] = max(last_ms[g.site], g.played_ms)
             if k % 25 == 0:
                 rows_out.flush(); checkpoint()
     checkpoint()
     r.puzzles = len(new_puzzles)
-    rows = [json.loads(l) for l in rows_file.read_text(encoding="utf-8").splitlines() if l.strip()]
+    rows = read_rows(rows_file)
     try:
         history = (history_fetcher or fetch_history)()
     except Exception as ex:

@@ -13,3 +13,4 @@ One plain English sentence per answer, from lichess theme tags + the engine's li
 ---
 ## Log
 - 2026-12-12 built (Task 5). Ruling: answers carry `cp` (puzzler) for the "loses about N pawns" fallback; added `small` row for weaker-but-not-losing moves.
+- 2026-12-12 ordinal() for rank names; pin sentence only when a pin is on the board after the reply, else the fallback.
