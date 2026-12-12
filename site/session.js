@@ -1,6 +1,6 @@
 // Today's queue: due repeats -> up to 10 new puzzles from his games -> lichess puzzles on his weakest theme.
 import { bankToPuzzle } from './play.js';
-import { addDays } from './srs.js';
+import { addDays, localDay } from './srs.js';
 
 const NEW_OWN = 10, BANK_FILL = 30, BANDS = [150, 300, 600, Infinity];
 export const GENERIC = new Set(['advantage', 'crushing', 'equality']);   // on almost every puzzle: never a weakness
@@ -12,7 +12,7 @@ export function themeRanking(attempts, today, themes) {
   const since = addDays(today, -7);
   const miss = {};
   for (const a of attempts) {
-    if (a.ok || (a.at || '').slice(0, 10) < since) continue;
+    if (a.ok || localDay(a.at) < since) continue;
     for (const t of a.tags || []) if (themes.includes(t) && !GENERIC.has(t)) miss[t] = (miss[t] || 0) + 1;
   }
   const ranked = Object.entries(miss).sort((x, y) => y[1] - x[1]).map(([t]) => t);

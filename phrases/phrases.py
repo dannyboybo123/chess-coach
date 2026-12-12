@@ -9,6 +9,10 @@ NAMES = {chess.PAWN: "pawn", chess.KNIGHT: "knight", chess.BISHOP: "bishop", che
          chess.QUEEN: "queen", chess.KING: "king"}
 
 
+def ordinal(n: int) -> str:
+    return f"{n}{ {1: 'st', 2: 'nd', 3: 'rd'}.get(n if n < 20 else n % 10, 'th') }"
+
+
 def pick_tag(tags: list[str]) -> str | None:
     norm = ["mate" if t.startswith("mateIn") else t for t in tags]
     for t in T["order"]:
@@ -51,11 +55,13 @@ def _ctx(p: dict, uci: str) -> dict:
                and b2.piece_at(s).piece_type != chess.PAWN]
         c["targets"] = " and ".join(f"your {NAMES[b2.piece_at(s).piece_type]} on {chess.square_name(s)}" for s in hit) or "two pieces"
         pinned = [s for s in chess.SQUARES if b2.piece_at(s) and b2.piece_at(s).color == me and b2.is_pinned(me, s)]
+        c["pin_line"] = None
         if pinned:
             s, k = pinned[0], b2.king(me)
             c["line"] = (f"{chess.FILE_NAMES[chess.square_file(s)]}-file" if chess.square_file(s) == chess.square_file(k)
-                         else f"{chess.square_rank(s) + 1}th rank" if chess.square_rank(s) == chess.square_rank(k)
+                         else f"{ordinal(chess.square_rank(s) + 1)} rank" if chess.square_rank(s) == chess.square_rank(k)
                          else f"diagonal to your king on {chess.square_name(k)}")
+            c["pin_line"] = c["line"]
     else:
         c.setdefault("piece", NAMES[board.piece_at(move.from_square).piece_type])
         c.setdefault("square", chess.square_name(move.to_square))
@@ -68,6 +74,8 @@ def phrase(p: dict, uci: str) -> str:
     if a["ok"]:
         return T["ok_best"] if uci == p["best"] else T["ok_other"].format(**c)
     tag = pick_tag(a.get("tags", []))
+    if tag == "pin" and not c.get("pin_line"):
+        tag = None                      # no pin on the board right after the reply: don't print the move list
     if tag and tag in T["wrong"] and a.get("refutation"):
         try:
             return T["wrong"][tag].format(**c)

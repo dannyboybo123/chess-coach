@@ -10,6 +10,11 @@ export function addDays(day, n) {
 
 export function next(card, ok, ms, today) {
   const cur = card ? card.step : -1;
-  const step = ok ? Math.min(STEPS.length - 1, cur + (ms < FAST_MS && card ? 2 : 1)) : 0;
+  const step = ok ? Math.min(STEPS.length - 1, cur + (ms < FAST_MS ? 2 : 1)) : 0;
   return { step, due: addDays(today, STEPS[step]) };
+}
+
+// the local calendar day (Italy) of a saved timestamp; slicing the ISO string would give the UTC day
+export function localDay(iso) {
+  return iso ? new Date(iso).toLocaleDateString('en-CA') : '';
 }

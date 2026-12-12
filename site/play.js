@@ -3,7 +3,7 @@ import { Chess } from 'chessops/chess';
 import { parseFen, makeFen } from 'chessops/fen';
 import { parseUci } from 'chessops/util';
 import { makeSan } from 'chessops/san';
-import { addDays } from './srs.js';
+import { addDays, localDay } from './srs.js';
 
 const PROMO = { queen: 'q', rook: 'r', bishop: 'b', knight: 'n' };
 
@@ -83,7 +83,13 @@ export function tapActive(started, today, attempts, tags) {
   if (today < addDays(started, 14)) return true;
   const since = addDays(today, -7);
   return tags.some(t => {
-    const recent = attempts.filter(a => (a.at || '').slice(0, 10) >= since && (a.tags || []).includes(t));
+    const recent = attempts.filter(a => localDay(a.at) >= since && (a.tags || []).includes(t));
     return recent.length >= 6 && recent.filter(a => !a.ok).length / recent.length > 0.5;
   });
+}
+
+// time spent on one puzzle; restarted when the threat check ends so it measures the solve only
+export function puzzleTimer(now) {
+  let t0 = now;
+  return { elapsed: (n) => n - t0, restart: (n) => { t0 = n; } };
 }

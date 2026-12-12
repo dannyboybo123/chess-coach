@@ -21,3 +21,7 @@ test('step 3 means 21 days and stays there', () => {
   assert.deepEqual(next({ step: 2, due: T }, true, 30000, T), { step: 3, due: '2027-01-02' });
   assert.deepEqual(next({ step: 3, due: T }, true, 5000, T), { step: 3, due: '2027-01-02' });
 });
+
+test('a new puzzle solved first try under 15 s skips a step too', () => {
+  assert.deepEqual(next(null, true, 9000, T), { step: 1, due: '2026-12-15' });
+});

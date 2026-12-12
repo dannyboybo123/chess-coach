@@ -47,3 +47,17 @@ export function keyAccepted(profileResult) {
   if (profileResult.error) return null;
   return (profileResult.data || []).length > 0;
 }
+
+// the day's 20/60-minute clock survives a reload
+export function sessionStart(storage, today, now) {
+  const saved = JSON.parse(storage.getItem('chess_session') || 'null');
+  if (saved && saved.day === today) return saved.start;
+  storage.setItem('chess_session', JSON.stringify({ day: today, start: now }));
+  return now;
+}
+
+// only a profile that came from the server or this device's cache may be saved back
+export function profileToSave(profile, source) {
+  if (source === 'default') return null;
+  return { id: 1, rating: profile.rating, rd: profile.rd, vol: profile.vol, started: profile.started };
+}
