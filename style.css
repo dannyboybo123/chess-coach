@@ -14,7 +14,9 @@ body { margin: 0; min-height: 100vh; display: grid; place-items: center; color: 
   border: 1px solid var(--edge); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
   box-shadow: 0 10px 40px rgba(0,0,0,.12); }
 header { display: flex; justify-content: space-between; font-size: 15px; color: var(--muted); padding: 2px 4px 10px; }
-.board { width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; }
+.board { width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; touch-action: none; }
+cg-board { -webkit-tap-highlight-color: transparent; }
+body { touch-action: manipulation; }  /* no double-tap zoom wait on buttons */
 .line { min-height: 2.6em; margin: 12px 4px 8px; font-size: 16px; line-height: 1.35; }
 .line.ok { color: var(--ok); }
 .line.bad { color: var(--bad); }
@@ -30,3 +32,12 @@ header a { color: var(--muted); }
 .tile path { fill: none; stroke: var(--text); stroke-width: 2; vector-effect: non-scaling-stroke; opacity: .75; }
 .tile small { color: var(--muted); }
 .row { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--edge); }
+/* Phone: the board goes edge to edge with nothing blurred behind it, like lichess on a phone. */
+@media (max-width: 600px) {
+  body { place-items: start center; }
+  .glass { width: 100%; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  header { padding: 10px 12px; }
+  .board { border-radius: 0; }
+  .line, #progress, #today > button { margin-left: 12px; margin-right: 12px; }
+  #today > button { width: calc(100% - 24px); }
+}
