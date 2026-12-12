@@ -3,6 +3,7 @@
 Runs from the Windows task "Chess builder" at 23:00 and stops starting new games at 00:05 (PC sleeps 00:15).
 `--backfill` builds from the downloaded history once (last 500 games + every lichess game with evals), no deadline."""
 import argparse
+import os
 import datetime as dt
 import json
 import subprocess
@@ -21,6 +22,16 @@ class Report:
     puzzles: int = 0
     published: bool = False
     notes: list = field(default_factory=list)
+
+
+KEEP = ("id", "fen", "side", "last_move", "kind", "best", "tags", "date", "game_url")
+
+
+def trim(p: dict) -> dict:
+    """the published copy: only what the page reads; the full puzzle stays in data/puzzles_full.json."""
+    t = {k: p.get(k) for k in KEEP}
+    t["answers"] = {u: {"ok": a["ok"], "phrase": a.get("phrase", "")} for u, a in p["answers"].items()}
+    return t
 
 
 def merge_puzzles(old: list, new: list) -> list:
@@ -45,15 +56,18 @@ def _state(root: Path) -> int:
 
 
 def _publish(root: Path) -> bool:
-    git = lambda *a: subprocess.run(["git", *a], cwd=root, capture_output=True, text=True)
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}   # never wait for a sign-in at night
+    git = lambda *a: subprocess.run(["git", *a], cwd=root, capture_output=True, text=True, env=env, timeout=300)
     git("add", "site")
-    git("commit", "-m", f"data: nightly {dt.date.today().isoformat()}")
+    if not git("ls-files", "site/data/puzzles.json").stdout.strip():
+        return False                                   # never push a site without its puzzles
+    git("commit", "-m", f"data: nightly {dt.date.today().isoformat()}", "--", "site")
     split = git("subtree", "split", "--prefix", "site", "HEAD").stdout.strip()
     return bool(split) and git("push", "-f", "origin", f"{split}:refs/heads/gh-pages").returncode == 0
 
 
 def run(now: dt.datetime, deadline: dt.datetime | None, root: Path = ROOT, fetcher=None, engine_path=None,
-        publish: bool = True, games=None) -> Report:
+        publish: bool = True, games=None, history_fetcher=None) -> Report:
     r = Report()
     clock = lambda: now + dt.timedelta(seconds=time.monotonic() - t_start)
     t_start = time.monotonic()
@@ -71,37 +85,56 @@ def run(now: dt.datetime, deadline: dt.datetime | None, root: Path = ROOT, fetch
 
     if games is None:
         from fetch.fetch import fetch_new
-        games = (fetcher or fetch_new)(_state(root))
+        try:
+            games = (fetcher or fetch_new)(_state(root))
+        except Exception as ex:
+            r.reason = "fetch-failed"; r.notes.append(str(ex)); _log(root, r, now); return r
     rows_file = root / "data" / "games.jsonl"
     puzzles_file = root / "site" / "data" / "puzzles.json"
     new_puzzles, last_ms = [], _state(root)
+    full_file = root / "data" / "puzzles_full.json"
+    src = full_file if full_file.exists() else puzzles_file
+    old = json.loads(src.read_text(encoding="utf-8")) if src.exists() else []
+
+    def checkpoint():   # save what is done so far: a crash or the 70-minute kill loses at most 25 games
+        merged = merge_puzzles(old, new_puzzles)
+        full_file.write_text(json.dumps(merged, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        puzzles_file.parent.mkdir(parents=True, exist_ok=True)
+        puzzles_file.write_text(json.dumps([trim(p) if "answers" in p else p for p in merged], ensure_ascii=False,
+                                           separators=(",", ":")), encoding="utf-8")
+        (root / "data" / "state.json").write_text(json.dumps({"last_ms": last_ms}))
+
     with Engine(path) as eng, open(rows_file, "a", encoding="utf-8") as rows_out:
-        for g in games:
+        for k, g in enumerate(games, 1):
             if deadline and clock() >= deadline:
                 r.notes.append("stopped at the deadline"); break
-            errs = find_errors(g, eng)
+            try:
+                errs = find_errors(g, eng)
+                built = []
+                for e in errs:
+                    p = build_puzzle(e, eng)
+                    if p:
+                        p["game_url"] = g.url
+                        p["date"] = dt.datetime.fromtimestamp(g.played_ms / 1000).strftime("%Y-%m-%d")
+                        built.append(attach(p))
+            except Exception as ex:
+                r.notes.append(f"skipped {g.site} {g.id}: {type(ex).__name__}: {ex}")
+                continue
             r.games += 1; r.errors += len(errs)
+            new_puzzles += built
             rows_out.write(json.dumps({"site": g.site, "id": g.id, "played_ms": g.played_ms, "speed": g.speed,
                                        "rating": g.rating, "drops": sum(is_simple_drop(e) for e in errs)}) + "\n")
-            for e in errs:
-                p = build_puzzle(e, eng)
-                if p:
-                    p["game_url"] = g.url
-                    p["date"] = dt.datetime.fromtimestamp(g.played_ms / 1000).strftime("%Y-%m-%d")
-                    new_puzzles.append(attach(p))
             last_ms = max(last_ms, g.played_ms)
-    old = json.loads(puzzles_file.read_text(encoding="utf-8")) if puzzles_file.exists() else []
-    puzzles_file.parent.mkdir(parents=True, exist_ok=True)
-    puzzles_file.write_text(json.dumps(merge_puzzles(old, new_puzzles), ensure_ascii=False, separators=(",", ":")),
-                            encoding="utf-8")
+            if k % 25 == 0:
+                rows_out.flush(); checkpoint()
+    checkpoint()
     r.puzzles = len(new_puzzles)
     rows = [json.loads(l) for l in rows_file.read_text(encoding="utf-8").splitlines() if l.strip()]
     try:
-        history = fetch_history()
+        history = (history_fetcher or fetch_history)()
     except Exception as ex:
         history = []; r.notes.append(f"rating history: {ex}")
-    write_progress(history, rows)
-    (root / "data" / "state.json").write_text(json.dumps({"last_ms": last_ms}))
+    write_progress(history, rows, root / "site" / "data" / "progress.json")
     if publish:
         r.published = _publish(root)
     _log(root, r, now)

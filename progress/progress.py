@@ -79,6 +79,6 @@ def build(history: list, rows: list) -> dict:
             "chesscom_rapid": site_series(rows, "chesscom", "rapid"), "drops_per_game": weekly_drops(rows)}
 
 
-def write(history: list, rows: list) -> None:
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(build(history, rows), separators=(",", ":")), encoding="utf-8")
+def write(history: list, rows: list, out: Path = OUT) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(build(history, rows), separators=(",", ":")), encoding="utf-8")
