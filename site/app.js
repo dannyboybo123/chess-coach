@@ -4,7 +4,7 @@ import { chessgroundDests } from 'chessops/compat';
 import { parseUci } from 'chessops/util';
 import { makeFen } from 'chessops/fen';
 import { createClient } from '@supabase/supabase-js';
-import { position, judge, normaliseUci } from './play.js';
+import { position, judge, normaliseUci, attackedBy, tapActive } from './play.js';
 import { build, limitMinutes } from './session.js';
 import { next as nextCard } from './srs.js';
 import { update as glicko, DEFAULT } from './glicko.js';
@@ -17,7 +17,7 @@ const THEMES = ['mateIn1', 'mateIn2', 'fork', 'pin', 'skewer', 'discoveredAttack
   'backRankMate', 'deflection', 'attraction', 'capturingDefender', 'exposedKing', 'defensiveMove', 'advantage'];
 
 let client, store, queue = [], i = 0, step = 0, fen = '', started = 0, t0 = 0, missed = false;
-let cards = new Map(), profile = { ...DEFAULT, started: today }, done = { ok: 0, bad: 0 };
+let cards = new Map(), profile = { ...DEFAULT, started: today }, done = { ok: 0, bad: 0 }, recent = [];
 const cg = Chessground($('board'), { animation: { duration: 200 }, highlight: { lastMove: true, check: true } });
 
 const sideColor = (p) => (p.side === 'w' ? 'white' : 'black');
@@ -40,6 +40,30 @@ function show() {
   $('line').textContent = ' '; $('line').className = 'line';
   $('next').hidden = true;
   setBoard(p, p.last_move ? [p.last_move.slice(0, 2), p.last_move.slice(2, 4)] : undefined);
+  if (p.source !== 'bank' && p.last_move && tapActive(profile.started || today, today, recent, p.tags || [])) startTap(p);
+}
+
+// threat check: before moving, he taps what their last move attacked; shown, not scored
+function startTap(p) {
+  const tapped = new Set();
+  const circles = (set, brush) => [...set].map(k => ({ orig: k, brush }));
+  cg.set({ movable: { color: undefined }, events: { select: (k) => {
+    tapped.has(k) ? tapped.delete(k) : tapped.add(k);
+    cg.setAutoShapes(circles(tapped, 'blue'));
+  } } });
+  $('line').textContent = 'After their move: which of your pieces are under attack? Tap them, then Done.';
+  $('tapdone').hidden = false;
+  $('tapdone').onclick = () => {
+    const answer = attackedBy(p.fen, p.last_move, p.side);
+    const pos = position(p.fen);
+    const names = answer.map(k => `${pos.board.get(sq(k)).role} on ${k}`).join(' and ');
+    const right = answer.length === tapped.size && answer.every(k => tapped.has(k));
+    $('line').textContent = (right ? '✓ ' : '') + (answer.length ? `Under attack: your ${names}. Now find your move.` : 'Nothing of yours is under attack. Now find your move.');
+    $('line').className = 'line ' + (right ? 'ok' : '');
+    $('tapdone').hidden = true;
+    cg.set({ events: { select: undefined }, movable: { color: sideColor(p), dests: chessgroundDests(position(fen)) } });
+    cg.setAutoShapes(circles(new Set(answer), 'red'));
+  };
 }
 
 function play(uci) {
@@ -71,6 +95,7 @@ function onMove(orig, dest) {
   const lastRank = (p.side === 'w' && dest[1] === '8') || (p.side === 'b' && dest[1] === '1');
   const uci = normaliseUci(orig, dest, role, role === 'pawn' && lastRank ? 'queen' : undefined);
   const r = judge(p, uci, step);
+  cg.setAutoShapes([]);
   $('line').textContent = (r.ok ? '' : '✗ ') + r.phrase;
   $('line').className = 'line ' + (r.ok ? 'ok' : 'bad');
   cg.set({ movable: { color: undefined } });
@@ -123,6 +148,7 @@ async function load(key) {
   cards = new Map(cardRows.map(r => [r.puzzle_id, r]));
   profile = pr.error || !pr.data?.length ? cache.get('chess_profile_cache', profile) : pr.data[0];
   const attempts = at.error ? [] : at.data;
+  recent = attempts;
 
   const own = await fetchJson('data/puzzles.json');
   const bank = Object.fromEntries(await Promise.all(THEMES.map(async t => [t, await fetchJson(`data/bank/${t}.json`)])));
