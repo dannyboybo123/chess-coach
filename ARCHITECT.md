@@ -1,10 +1,10 @@
-# Architect · 2026-12-12 04:32
+# Architect · 2026-12-12 13:52
 
 Written by `py architect.py` from each module's HANDOFF.md.
 
 | module | code changed | notes changed | stale | next |
 |---|---|---|---|---|
-| bank | - | 2026-12-12 03:48 | no | not built yet |
+| bank | 2026-12-12 13:52 | 2026-12-12 13:52 | no | page reads the bank files (Task 7/8) |
 | engine | 2026-12-12 04:27 | 2026-12-12 04:26 | YES | used by puzzler (Task 4) and progress drops (Task 10) |
 | fetch | 2026-12-12 03:49 | 2026-12-12 03:49 | no | used by publish/nightly.py (Task 11) |
 | page | - | 2026-12-12 03:48 | no | not built yet |
