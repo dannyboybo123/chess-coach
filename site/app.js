@@ -19,7 +19,9 @@ const THEMES = ['mateIn1', 'mateIn2', 'fork', 'pin', 'skewer', 'discoveredAttack
 
 let client, store, queue = [], i = 0, step = 0, fen = '', started = 0, timer = puzzleTimer(0), missed = false, profileSource = 'default';
 let cards = new Map(), profile = { ...DEFAULT, started: today }, done = { ok: 0, bad: 0 }, recent = [];
-const cg = Chessground($('board'), { animation: { duration: 200 }, highlight: { lastMove: true, check: true } });
+const cg = Chessground($('board'), { blockTouchScroll: true, animation: { duration: 200 }, highlight: { lastMove: true, check: true } });
+// chessground ends a drag only on touchend; a touch the phone cancels would leave the piece stuck in the air
+document.addEventListener('touchcancel', () => cg.cancelMove());
 
 const sideColor = (p) => (p.side === 'w' ? 'white' : 'black');
 const sq = (n) => (n.charCodeAt(0) - 97) + 8 * (Number(n[1]) - 1);
