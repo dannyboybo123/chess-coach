@@ -18,3 +18,8 @@ test('spark path spans the box and handles one point', () => {
   assert.equal(sparkPath([['2026-01-01', 10]], 100, 40), 'M0,20 L100,20');
   assert.equal(sparkPath([], 100, 40), '');
 });
+
+test('generic tags are left out of the missed-most list', () => {
+  const a = [{ ok: false, tags: ['advantage', 'fork'], at: '2026-12-11' }];
+  assert.deepEqual(themeShares(a, '2026-12-12').map(t => t.tag), ['fork']);
+});

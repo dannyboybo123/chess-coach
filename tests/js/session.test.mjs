@@ -17,7 +17,7 @@ test('due repeats first, then at most 10 new own puzzles newest first, then bank
   assert.equal(news.length, 10);
   assert.equal(news[0].id, 'g-13');                              // newest first
   assert.ok(!q.some(p => p.id === 'g-1'));                       // not due, already seen
-  assert.deepEqual(q.filter(p => p.source === 'bank').map(p => p.id), ['bank-b1']); // b2 is 400 above him
+  assert.deepEqual(q.filter(p => p.source === 'bank').map(p => p.id), ['bank-b1', 'bank-b2']); // near first, b2 (400 above) only after widening
 });
 
 test('weakest theme = most misses in the last 7 days, default hanging piece', () => {
@@ -30,4 +30,17 @@ test('weakest theme = most misses in the last 7 days, default hanging piece', ()
 test('daily limit is 20 minutes through 28 Jan 2027, 60 after', () => {
   assert.equal(limitMinutes('2027-01-28'), 20);
   assert.equal(limitMinutes('2027-01-29'), 60);
+});
+
+test('generic tags (advantage, crushing, equality) never count as the weakest theme', () => {
+  const a = [1, 2, 3].map(() => ({ ok: false, tags: ['advantage', 'crushing', 'fork'], at: '2026-12-11' }));
+  assert.equal(weakestTheme(a, T, ['fork', 'advantage', 'hangingPiece']), 'fork');
+});
+
+test('the bank fill widens the rating band, then moves to the next theme, instead of running dry', () => {
+  const bank = { hangingPiece: [bankItem('far', 1950)], fork: [bankItem('f1', 1500, ['fork'])] };
+  let q = build(T, [], bank, [], { rating: 1500 }, []);
+  assert.ok(q.some(p => p.id === 'bank-far'));                    // widened past ±150
+  q = build(T, [], bank, [{ puzzle_id: 'bank-far', step: 1, due: '2026-12-20' }], { rating: 1500 }, []);
+  assert.ok(q.some(p => p.id === 'bank-f1'));                     // hanging pieces used up → forks
 });

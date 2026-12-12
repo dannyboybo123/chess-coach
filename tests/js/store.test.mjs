@@ -27,3 +27,28 @@ test('a thrown network error is queued too', async () => {
   await s.save('chess_cards', { puzzle_id: 'p2' });
   assert.equal(JSON.parse(storage.getItem('chess_queue')).length, 1);
 });
+
+import { fetchAll, keyAccepted } from '../../site/store.js';
+
+test('all cards are read, not only the first 1000', async () => {
+  const rows = Array.from({ length: 2500 }, (_, k) => ({ puzzle_id: `p${k}` }));
+  const page = async (from, to) => ({ data: rows.slice(from, to + 1), error: null });
+  assert.equal((await fetchAll(page, 1000)).length, 2500);
+});
+
+test('a wrong device key is detected: the seeded profile row comes back empty', () => {
+  assert.equal(keyAccepted({ data: [], error: null }), false);
+  assert.equal(keyAccepted({ data: [{ rating: 1625 }], error: null }), true);
+  assert.equal(keyAccepted({ data: null, error: { message: 'offline' } }), null);   // unknown: offline
+});
+
+test('an answer is queued before it is sent, so closing the tab mid-send loses nothing', async () => {
+  const storage = memoryStorage();
+  let release;
+  const insert = () => new Promise(res => { release = () => res({ error: null }); });
+  const s = makeStore({ insert, storage });
+  const pending = s.save('chess_attempts', { puzzle_id: 'p3' });
+  assert.equal(JSON.parse(storage.getItem('chess_queue')).length, 1);   // already safe
+  release(); await pending;
+  assert.equal(JSON.parse(storage.getItem('chess_queue')).length, 0);   // removed once sent
+});
