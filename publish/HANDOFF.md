@@ -13,3 +13,4 @@ The nightly build and the website.
 ---
 ## Log
 - 2026-12-12 built (Task 11).
+- 2026-12-12 review fixes: `.gitignore` is `/data/` (was `data/`, which hid `site/data` — nothing had been published); `_publish` runs git with GIT_TERMINAL_PROMPT=0 / GCM_INTERACTIVE=never / 300 s timeout, commits only `site/`, refuses to push without tracked `site/data/puzzles.json`; each game in try/except (notes in the log), fetch failure → `reason: fetch-failed`; checkpoint every 25 games; full puzzles in `data/puzzles_full.json`, trimmed copy (answers: ok + phrase only) in `site/data/puzzles.json`; `run(history_fetcher=...)`.
