@@ -14,3 +14,4 @@ Progress lines for the page → `site/data/progress.json`.
 ---
 ## Log
 - 2026-12-12 built (Task 10).
+- 2026-12-12 write(history, rows, out) takes the output path (nightly passes root/site/data/progress.json).

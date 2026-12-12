@@ -15,3 +15,4 @@ Turns one of his errors into a puzzle where every legal answer is judged in adva
 ---
 ## Log
 - 2026-12-12 built (Task 4). Rulings: fixed depth 12 instead of 100 ms; ErrorPos gained last_move/fen_prev; tests use positions from his game qIwOHVbY.
+- 2026-12-12 answers carry cp (for the phrase fallback); judge_moves uses a fresh engine game per call.

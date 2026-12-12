@@ -13,3 +13,4 @@ Finds his mistakes/blunders in a game. Thresholds = lichess: winning-chances dro
 ---
 ## Log
 - 2026-12-12 built (Task 3). Ruling: missed_win = opponent's previous move dropped ≥0.2 and he stood ≥0.3 wc before his move.
+- 2026-12-12 ErrorPos gained last_move + fen_prev (for the tagger and the page).
