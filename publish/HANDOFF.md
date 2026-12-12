@@ -8,7 +8,7 @@ The nightly build and the website.
 - Repo: https://github.com/dannyboybo123/chess-coach (public, created 12 Dec with his yes; AGPL-3.0 because of vendored lichess-puzzler). Site: **https://dannyboybo123.github.io/chess-coach/** (gh-pages). Verified 12 Dec on that URL: loads, no console errors, asks for the device key.
 
 ## Next
-- after the backfill: publish, Daniel enters his key on phone + PC, check one answer lands in `chess_attempts`
+- check the first 23:00 night run (`data/nightly.log`) and that his first real answer lands in `chess_attempts`
 
 ---
 ## Log
