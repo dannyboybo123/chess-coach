@@ -1,0 +1,33 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { build, limitMinutes, weakestTheme } from '../../site/session.js';
+
+const T = '2026-12-12';
+const own = (id, date) => ({ id, date, fen: 'x', answers: {}, tags: ['fork'] });
+const bankItem = (id, rating, themes = ['hangingPiece']) =>
+  ({ id, fen: 'r6k/pp2r2p/4Rp1Q/3p4/8/1N1P2R1/PqP2bPP/7K b - - 0 24', moves: ['f2g3', 'e6e7'], rating, themes });
+
+test('due repeats first, then at most 10 new own puzzles newest first, then bank', () => {
+  const puzzles = Array.from({ length: 14 }, (_, i) => own(`g-${i}`, `2026-12-${String(i + 1).padStart(2, '0')}`));
+  const cards = [{ puzzle_id: 'g-0', step: 1, due: T }, { puzzle_id: 'g-1', step: 1, due: '2026-12-20' }];
+  const bank = { hangingPiece: [bankItem('b1', 1500), bankItem('b2', 1900)] };
+  const q = build(T, puzzles, bank, cards, { rating: 1500 }, []);
+  assert.equal(q[0].id, 'g-0');                                  // due today
+  const news = q.filter(p => p.id.startsWith('g-') && p.id !== 'g-0');
+  assert.equal(news.length, 10);
+  assert.equal(news[0].id, 'g-13');                              // newest first
+  assert.ok(!q.some(p => p.id === 'g-1'));                       // not due, already seen
+  assert.deepEqual(q.filter(p => p.source === 'bank').map(p => p.id), ['bank-b1']); // b2 is 400 above him
+});
+
+test('weakest theme = most misses in the last 7 days, default hanging piece', () => {
+  const a = [{ ok: false, tags: ['fork'], at: '2026-12-11' }, { ok: false, tags: ['fork', 'pin'], at: '2026-12-10' },
+    { ok: false, tags: ['pin'], at: '2026-11-01' }];
+  assert.equal(weakestTheme(a, T, ['fork', 'pin', 'hangingPiece']), 'fork');
+  assert.equal(weakestTheme([], T, ['fork', 'hangingPiece']), 'hangingPiece');
+});
+
+test('daily limit is 20 minutes through 28 Jan 2027, 60 after', () => {
+  assert.equal(limitMinutes('2027-01-28'), 20);
+  assert.equal(limitMinutes('2027-01-29'), 60);
+});

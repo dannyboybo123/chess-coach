@@ -14,3 +14,4 @@ The static site in `site/` (GitHub Pages). Board = lichess chessground 10.5.0, r
 ---
 ## Log
 - 2026-12-12 built (Task 7). Rulings: pawn to last rank auto-promotes to a queen on the board; bank puzzles accept the solution move or any mate.
+- 2026-12-12 Task 8: `site/session.js` (`build`, `weakestTheme`, `limitMinutes`), `site/srs.js` (1/3/7/21 days, <15 s skips a step), `site/glicko.js` (lichess constants, tau 0.75), `site/store.js`, `site/config.js` (public URL + publishable key); device-key form on first visit; `[hidden]` forced to display:none (chessground's .cg-wrap overrode it). Checked on localhost with a made-up key: queue of 32, "✓ Best.", card due 2026-12-13, refused saves queued locally.
