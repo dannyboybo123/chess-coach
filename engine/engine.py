@@ -74,6 +74,8 @@ class ErrorPos:
     drop: float
     kind: str
     missed_win: bool
+    last_move: str | None = None
+    fen_prev: str | None = None
 
 
 def _lichess_cp(a: dict) -> int:
@@ -103,9 +105,11 @@ def find_errors(game, eng: Engine | None, ms: int = 150) -> list[ErrorPos]:
     out: list[ErrorPos] = []
     board = chess.Board()
     prev_drop = 0.0
+    fen_prev = None
     for i, m in enumerate(moves):
         before_cp = START_CP if i == 0 else after[i - 1]
         if after[i] is None or before_cp is None:
+            fen_prev = board.fen()
             board.push(m); continue
         sign = 1 if board.turn == chess.WHITE else -1
         drop = wc(sign * before_cp) - wc(sign * after[i])
@@ -116,7 +120,9 @@ def find_errors(game, eng: Engine | None, ms: int = 150) -> list[ErrorPos]:
                 best = eng.multipv(board, 1, ms)[0][0].uci()
             if best and best != m.uci():
                 out.append(ErrorPos(game.id, i, board.fen(), m.uci(), best, round(drop, 3), kind,
-                                    prev_drop >= 0.2 and wc(sign * before_cp) >= 0.3))
+                                    prev_drop >= 0.2 and wc(sign * before_cp) >= 0.3,
+                                    moves[i - 1].uci() if i else None, fen_prev))
         prev_drop = drop
+        fen_prev = board.fen()
         board.push(m)
     return out

@@ -31,6 +31,9 @@ def test_find_errors_from_lichess_evals():
     b = chess.Board(by_ply[35].fen_before)
     assert b.turn == chess.BLACK and b.san(chess.Move.from_uci(by_ply[35].played)) == "Qxg2+"
     assert by_ply[35].best and by_ply[35].best != by_ply[35].played
+    prev = chess.Board(by_ply[35].fen_prev)
+    prev.push_uci(by_ply[35].last_move)
+    assert prev.fen() == by_ply[35].fen_before
 
 
 @pytest.mark.engine
