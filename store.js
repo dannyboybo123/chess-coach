@@ -42,12 +42,6 @@ export async function fetchAll(page, size = 1000) {
   }
 }
 
-// the profile row (id 1) always exists, so an empty answer without an error means the key was refused
-export function keyAccepted(profileResult) {
-  if (profileResult.error) return null;
-  return (profileResult.data || []).length > 0;
-}
-
 // the day's 20/60-minute clock survives a reload
 export function sessionStart(storage, today, now) {
   const saved = JSON.parse(storage.getItem('chess_session') || 'null');

@@ -5,21 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chess coach</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lichess-org/chessground@10.5.0/assets/chessground.base.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lichess-org/chessground@10.5.0/assets/chessground.brown.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@lichess-org/chessground@10.5.0/assets/chessground.cburnett.css">
+<link rel="stylesheet" href="vendor/chessground.base.css">
+<link rel="stylesheet" href="vendor/chessground.brown.css">
+<link rel="stylesheet" href="vendor/chessground.cburnett.css">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
 { "imports": {
-  "@lichess-org/chessground": "https://cdn.jsdelivr.net/npm/@lichess-org/chessground@10.5.0/+esm",
-  "chessops/chess": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/chess/+esm",
-  "chessops/fen": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/fen/+esm",
-  "chessops/util": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/util/+esm",
-  "chessops/san": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/san/+esm",
-  "chessops/compat": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/compat/+esm",
-  "chessops/attacks": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/attacks/+esm",
-  "chessops/squareSet": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/squareSet/+esm",
-  "@supabase/supabase-js": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+  "@lichess-org/chessground": "./vendor/libs.js",
+  "chessops/chess": "./vendor/libs.js",
+  "chessops/fen": "./vendor/libs.js",
+  "chessops/util": "./vendor/libs.js",
+  "chessops/san": "./vendor/libs.js",
+  "chessops/compat": "./vendor/libs.js",
+  "@supabase/supabase-js": "./vendor/libs.js"
 } }
 </script>
 </head>
@@ -32,11 +30,6 @@
   <button id="tapdone" hidden>Done</button>
   <button id="next" hidden>Next</button>
   </div>
-  <form id="keyform" hidden>
-    <p class="line">Device key (once per device)</p>
-    <input id="key" autocomplete="off" spellcheck="false">
-    <button>Save</button>
-  </form>
 </main>
 <script type="module" src="app.js"></script>
 </body>
