@@ -9,6 +9,7 @@ import { build, limitMinutes } from './session.js';
 import { next as nextCard } from './srs.js';
 import { update as glicko, DEFAULT } from './glicko.js';
 import { makeStore } from './store.js';
+import { renderProgress } from './progress.js';
 import { SUPABASE_URL, SUPABASE_KEY, BANK_RD } from './config.js';
 
 const $ = (id) => document.getElementById(id);
@@ -139,7 +140,7 @@ async function load(key) {
   store = makeStore({ insert, storage: localStorage });
   await store.flush();
 
-  const since = new Date(Date.now() - 7 * 864e5).toISOString();
+  const since = new Date(Date.now() - 14 * 864e5).toISOString();
   const [c, pr, at] = await Promise.all([
     client.from('chess_cards').select('*'), client.from('chess_profile').select('*').eq('id', 1),
     client.from('chess_attempts').select('ok,tags,at').gte('at', since),
@@ -150,6 +151,14 @@ async function load(key) {
   const attempts = at.error ? [] : at.data;
   recent = attempts;
 
+  const progressData = await fetchJson('data/progress.json').catch(() => ({}));
+  $('toggle').onclick = (e) => {
+    e.preventDefault();
+    const showing = !$('progress').hidden;
+    if (!showing) renderProgress($('progress'), progressData, profile, recent, today);
+    $('progress').hidden = showing; $('today').hidden = !showing;
+    $('toggle').textContent = showing ? 'Progress' : 'Today';
+  };
   const own = await fetchJson('data/puzzles.json');
   const bank = Object.fromEntries(await Promise.all(THEMES.map(async t => [t, await fetchJson(`data/bank/${t}.json`)])));
   queue = build(today, own, bank, [...cards.values()], profile, attempts);
