@@ -3,6 +3,7 @@ import { Chess } from 'chessops/chess';
 import { parseFen, makeFen } from 'chessops/fen';
 import { parseUci } from 'chessops/util';
 import { makeSan } from 'chessops/san';
+import { addDays } from './srs.js';
 
 const PROMO = { queen: 'q', rook: 'r', bishop: 'b', knight: 'n' };
 
@@ -61,4 +62,28 @@ export function judge(p, uci, step = 0) {
   const a = p.answers[uci];
   if (!a) return { ok: false, done: true, best, phrase: `${san(p.fen, uci)} isn't it — ${best} was safer.` };
   return { ok: a.ok, done: true, best, phrase: a.phrase };
+}
+
+// his pieces (not pawns) under attack after the opponent's last move — by the piece that moved or any other
+export function attackedBy(fen, lastMoveUci, side) {
+  const pos = position(fen);
+  const mine = side === 'w' ? 'white' : 'black';
+  const theirs = mine === 'white' ? 'black' : 'white';
+  const out = [];
+  for (const s of pos.board[mine]) {
+    const p = pos.board.get(s);
+    if (p.role !== 'pawn' && pos.kingAttackers(s, theirs, pos.board.occupied).nonEmpty())
+      out.push(String.fromCharCode(97 + (s % 8)) + (Math.floor(s / 8) + 1));
+  }
+  return out.sort();
+}
+
+// the threat check runs for his first 14 days, then only for a theme with >= 6 tries and > 50% missed in 7 days
+export function tapActive(started, today, attempts, tags) {
+  if (today < addDays(started, 14)) return true;
+  const since = addDays(today, -7);
+  return tags.some(t => {
+    const recent = attempts.filter(a => (a.at || '').slice(0, 10) >= since && (a.tags || []).includes(t));
+    return recent.length >= 6 && recent.filter(a => !a.ok).length / recent.length > 0.5;
+  });
 }
