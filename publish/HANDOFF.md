@@ -1,10 +1,15 @@
 # publish
 
-Part of the chess coach (spec docs/2026-12-12-chess-coach-design.md, plan docs/plans/2026-12-12-chess-coach-phase1.md).
+The nightly build and the website.
+
+- `publish/nightly.py`: `run(now, deadline, root, fetcher, engine_path, publish, games) -> Report` — fetch new games (since `data/state.json`) → `find_errors` → `build_puzzle` + `attach` → merge into `site/data/puzzles.json` (dedupe by id) → append `data/games.jsonl` (rating, simple drops) → `progress.write` → push `site/` to `gh-pages` (`git subtree split` + force push). Stops starting new games at the deadline; missing Stockfish → logs `no-stockfish`, site untouched. Log: `data/nightly.log` (JSON per run), console `data/nightly-console.log`.
+- `--backfill`: last 500 games + every lichess game with evals (826 on 12 Dec), no deadline. `--no-publish` skips the push.
+- Windows task **Chess builder**: daily 23:00 (StartBoundary zone-free), `publish/run-nightly.ps1`, 70-min limit; created 12 Dec with his yes (`publish/install-task.ps1`).
+- Repo: https://github.com/dannyboybo123/chess-coach (public, created 12 Dec with his yes; AGPL-3.0 because of vendored lichess-puzzler). Site: **https://dannyboybo123.github.io/chess-coach/** (gh-pages). Verified 12 Dec on that URL: loads, no console errors, asks for the device key.
 
 ## Next
-- not built yet
+- after the backfill: publish, Daniel enters his key on phone + PC, check one answer lands in `chess_attempts`
 
 ---
 ## Log
-- 2026-12-12 created (Task 1)
+- 2026-12-12 built (Task 11).
