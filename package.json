@@ -3,10 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/js/*.test.mjs"
+    "test": "node --test tests/js/*.test.mjs",
+    "vendor": "esbuild page/vendor-entry.js --bundle --format=esm --minify --target=es2020 --outfile=site/vendor/libs.js && node -e \"for (const f of ['base','brown','cburnett']) require('fs').copyFileSync('node_modules/@lichess-org/chessground/assets/chessground.'+f+'.css','site/vendor/chessground.'+f+'.css')\""
   },
   "devDependencies": {
     "@lichess-org/chessground": "^10.5.0",
-    "chessops": "^0.15.2"
+    "@supabase/supabase-js": "^2.120.0",
+    "chessops": "^0.15.2",
+    "esbuild": "^0.28.2"
   }
 }

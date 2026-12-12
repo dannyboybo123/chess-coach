@@ -1,16 +1,15 @@
 # store
 
-Progress lives in the **spesa** Supabase project (ref `btvqqtewuefuipeoqlou`), tables `chess_*` in `public` (spesa's public schema was empty on 12 Dec). Never the Shoresh project.
+Progress lives in the **spesa** Supabase project (ref `btvqqtewuefuipeoqlou`), tables `chess_attempts`, `chess_cards`, `chess_profile` (one row, id 1) in `public`. Never the Shoresh project.
 
-- `store/schema.sql`: `chess_keys(hash)`, `chess_attempts`, `chess_cards`, `chess_profile` (one row, id 1), function `chess_key_ok()` (sha256 of header `x-chess-key` must be in `chess_keys`), RLS policies for anon on the three data tables, grants incl. `execute on chess_key_ok` (new Supabase projects don't grant it by default).
-- Applied 12 Dec as migrations `chess_coach_tables` + `chess_key_check_execute`.
-- Device key: plain value only in `.env` as `CHESS_DEVICE_KEY` (gitignored); its hash is the one row in `chess_keys`. Daniel types it once per device on the page. To replace it: new key → insert its sha256 hex into `chess_keys`, delete the old row.
-- Checked 12 Dec from outside (REST, publishable key): no key / wrong key → empty reads, insert refused; a throwaway test key → read + insert work (test key and row deleted afterwards).
-- Page side: `site/store.js` `makeStore({insert, storage})` save/flush with a localStorage queue `chess_queue`.
+- **Open access since 12 Dec 2026 (Daniel: "I want it open, I don't mind")**: policies `chess_*_open` allow the public (anon) key to read and write the three chess tables. No device key, no sign-in. Only the chess tables are open; spesa's own data is untouched. Migration `chess_open_access` dropped `chess_keys` and `chess_key_ok()`.
+- `store/schema.sql` matches the database.
+- Profile seeded 12 Dec: rating 1625 / RD 150 (his lichess puzzle rating).
+- Page side: `site/store.js` — `makeStore` (queue first, then send), `fetchAll` (pages of 1000), `sessionStart`, `profileToSave`.
 
 ## Next
-- live check with his key on GitHub Pages (Task 11)
+- nothing open
 
 ---
 ## Log
-- 2026-12-12 built (Task 8).
+- 2026-12-12 built with a device key (Task 8); key removed the same day at his request.

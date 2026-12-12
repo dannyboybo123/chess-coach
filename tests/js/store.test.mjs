@@ -28,18 +28,12 @@ test('a thrown network error is queued too', async () => {
   assert.equal(JSON.parse(storage.getItem('chess_queue')).length, 1);
 });
 
-import { fetchAll, keyAccepted } from '../../site/store.js';
+import { fetchAll } from '../../site/store.js';
 
 test('all cards are read, not only the first 1000', async () => {
   const rows = Array.from({ length: 2500 }, (_, k) => ({ puzzle_id: `p${k}` }));
   const page = async (from, to) => ({ data: rows.slice(from, to + 1), error: null });
   assert.equal((await fetchAll(page, 1000)).length, 2500);
-});
-
-test('a wrong device key is detected: the seeded profile row comes back empty', () => {
-  assert.equal(keyAccepted({ data: [], error: null }), false);
-  assert.equal(keyAccepted({ data: [{ rating: 1625 }], error: null }), true);
-  assert.equal(keyAccepted({ data: null, error: { message: 'offline' } }), null);   // unknown: offline
 });
 
 test('an answer is queued before it is sent, so closing the tab mid-send loses nothing', async () => {

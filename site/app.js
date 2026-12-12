@@ -8,7 +8,7 @@ import { position, judge, normaliseUci, attackedBy, tapActive, puzzleTimer } fro
 import { build, limitMinutes } from './session.js';
 import { next as nextCard } from './srs.js';
 import { update as glicko, DEFAULT } from './glicko.js';
-import { makeStore, fetchAll, keyAccepted, sessionStart, profileToSave } from './store.js';
+import { makeStore, fetchAll, sessionStart, profileToSave } from './store.js';
 import { renderProgress } from './progress.js';
 import { SUPABASE_URL, SUPABASE_KEY, BANK_RD } from './config.js';
 
@@ -139,9 +139,9 @@ async function fetchJson(url) {
   return r.json();
 }
 
-async function load(key) {
+async function load() {
   client = createClient(SUPABASE_URL, SUPABASE_KEY, {
-    global: { headers: { 'x-chess-key': key } }, auth: { persistSession: false },
+    auth: { persistSession: false },
   });
   const insert = (t, row) => (t === 'chess_attempts' ? client.from(t).insert(row) : client.from(t).upsert(row));
   store = makeStore({ insert, storage: localStorage });
@@ -154,7 +154,6 @@ async function load(key) {
     client.from('chess_profile').select('*').eq('id', 1),
     client.from('chess_attempts').select('ok,tags,at').gte('at', since),
   ]).catch(() => [{ error: 1 }, { error: 1 }, { error: 1 }]);
-  if (keyAccepted(pr) === false) return askKey('Key not accepted. Check it and type it again.');
   const cardRows = c.error ? cache.get('chess_cards_cache', []) : c.data;
   cards = new Map(cardRows.map(r => [r.puzzle_id, r]));
   if (!pr.error && pr.data?.length) { profile = pr.data[0]; profileSource = 'server'; }
@@ -180,25 +179,8 @@ async function load(key) {
   show();
 }
 
-function askKey(message) {
-  localStorage.removeItem('chess_key');
-  $('keyform').hidden = false;
-  $('today').hidden = false;
-  $('board').hidden = true;
-  $('count').textContent = 'Chess coach';
-  if (message) $('keyform').querySelector('p').textContent = message;
-  $('keyform').onsubmit = (e) => {
-    e.preventDefault();
-    const k = $('key').value.trim();
-    if (!k) return;
-    localStorage.setItem('chess_key', k);
-    $('keyform').hidden = true; $('board').hidden = false;
-    start(k);
-  };
-}
-
-function start(key) {
-  load(key).catch((err) => {
+function start() {
+  load().catch((err) => {
     $('count').textContent = 'Chess coach';
     $('line').className = 'line bad';
     $('line').textContent = `Could not load today's puzzles (${err.message || err}). Check the connection and reload.`;
@@ -206,6 +188,5 @@ function start(key) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { type: 'module' }).catch(() => {});
-const saved = localStorage.getItem('chess_key');
-if (saved) start(saved);
-else askKey();
+localStorage.removeItem('chess_key');   // the device key was removed on 12 Dec 2026: the page is open
+start();

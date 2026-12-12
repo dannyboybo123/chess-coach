@@ -1,9 +1,7 @@
 -- Chess coach tables inside the spesa Supabase project (ref btvqqtewuefuipeoqlou).
--- Wall: every table allows the browser (anon role) only when the request carries a device key
--- whose sha256 is in chess_keys. chess_keys itself has no policy, so it can never be read from outside.
+-- Open access (Daniel, 12 Dec 2026: "I want it open, I don't mind"): the page reads and writes the chess tables
+-- with the public key, no device key and no sign-in. Only the chess_* tables are open; spesa's own data is untouched.
 create extension if not exists pgcrypto with schema extensions;
-
-create table if not exists public.chess_keys (hash text primary key);
 
 create table if not exists public.chess_attempts (
   id bigserial primary key,
@@ -32,26 +30,13 @@ create table if not exists public.chess_profile (
   started date not null default current_date
 );
 
-create or replace function public.chess_key_ok() returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (
-    select 1 from public.chess_keys
-    where hash = encode(extensions.digest(
-      coalesce(current_setting('request.headers', true)::json ->> 'x-chess-key', ''), 'sha256'), 'hex'))
-$$;
-
-alter table public.chess_keys enable row level security;
 alter table public.chess_attempts enable row level security;
 alter table public.chess_cards enable row level security;
 alter table public.chess_profile enable row level security;
 
-create policy chess_attempts_key on public.chess_attempts for all to anon
-  using (public.chess_key_ok()) with check (public.chess_key_ok());
-create policy chess_cards_key on public.chess_cards for all to anon
-  using (public.chess_key_ok()) with check (public.chess_key_ok());
-create policy chess_profile_key on public.chess_profile for all to anon
-  using (public.chess_key_ok()) with check (public.chess_key_ok());
+create policy chess_attempts_open on public.chess_attempts for all to anon using (true) with check (true);
+create policy chess_cards_open on public.chess_cards for all to anon using (true) with check (true);
+create policy chess_profile_open on public.chess_profile for all to anon using (true) with check (true);
 
 grant select, insert, update on public.chess_attempts, public.chess_cards, public.chess_profile to anon;
 grant usage, select on sequence public.chess_attempts_id_seq to anon;
-grant execute on function public.chess_key_ok() to anon;
