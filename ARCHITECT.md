@@ -1,4 +1,4 @@
-# Architect · 2026-12-12 03:48
+# Architect · 2026-12-12 03:49
 
 Written by `py architect.py` from each module's HANDOFF.md.
 
@@ -6,7 +6,7 @@ Written by `py architect.py` from each module's HANDOFF.md.
 |---|---|---|---|---|
 | bank | - | 2026-12-12 03:48 | no | not built yet |
 | engine | - | 2026-12-12 03:48 | no | not built yet |
-| fetch | - | 2026-12-12 03:48 | no | not built yet |
+| fetch | 2026-12-12 03:49 | 2026-12-12 03:49 | no | used by publish/nightly.py (Task 11) |
 | page | - | 2026-12-12 03:48 | no | not built yet |
 | phrases | - | 2026-12-12 03:48 | no | not built yet |
 | progress | - | 2026-12-12 03:48 | no | not built yet |
