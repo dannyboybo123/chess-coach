@@ -1,24 +1,33 @@
-// The page: shows one puzzle at a time on the lichess board and the one-line explanation.
+// The page: today's queue on the lichess board, one-line explanations, repeats, puzzle rating, saving.
 import { Chessground } from '@lichess-org/chessground';
 import { chessgroundDests } from 'chessops/compat';
 import { parseUci } from 'chessops/util';
 import { makeFen } from 'chessops/fen';
-import { position, judge, normaliseUci, bankToPuzzle } from './play.js';
+import { createClient } from '@supabase/supabase-js';
+import { position, judge, normaliseUci } from './play.js';
+import { build, limitMinutes } from './session.js';
+import { next as nextCard } from './srs.js';
+import { update as glicko, DEFAULT } from './glicko.js';
+import { makeStore } from './store.js';
+import { SUPABASE_URL, SUPABASE_KEY, BANK_RD } from './config.js';
 
 const $ = (id) => document.getElementById(id);
-const limitMinutes = (d) => (d <= '2027-01-28' ? 20 : 60);
-const today = new Date().toISOString().slice(0, 10);
+const today = new Date().toLocaleDateString('en-CA');           // YYYY-MM-DD, local day
+const THEMES = ['mateIn1', 'mateIn2', 'fork', 'pin', 'skewer', 'discoveredAttack', 'hangingPiece', 'trappedPiece',
+  'backRankMate', 'deflection', 'attraction', 'capturingDefender', 'exposedKing', 'defensiveMove', 'advantage'];
 
-let queue = [], i = 0, step = 0, fen = '', started = 0, t0 = 0, attempts = [];
+let client, store, queue = [], i = 0, step = 0, fen = '', started = 0, t0 = 0, missed = false;
+let cards = new Map(), profile = { ...DEFAULT, started: today }, done = { ok: 0, bad: 0 };
 const cg = Chessground($('board'), { animation: { duration: 200 }, highlight: { lastMove: true, check: true } });
 
-function sideColor(p) { return p.side === 'w' ? 'white' : 'black'; }
+const sideColor = (p) => (p.side === 'w' ? 'white' : 'black');
+const sq = (n) => (n.charCodeAt(0) - 97) + 8 * (Number(n[1]) - 1);
+const cache = { get: (k, d) => JSON.parse(localStorage.getItem(k) || 'null') ?? d, set: (k, v) => localStorage.setItem(k, JSON.stringify(v)) };
 
 function setBoard(p, lastMove) {
   const pos = position(fen);
   cg.set({
-    fen, orientation: sideColor(p), turnColor: pos.turn, lastMove,
-    check: pos.isCheck() ? pos.turn : false,
+    fen, orientation: sideColor(p), turnColor: pos.turn, lastMove, check: pos.isCheck() ? pos.turn : false,
     movable: { free: false, color: sideColor(p), dests: chessgroundDests(pos), events: { after: onMove } },
     drawable: { autoShapes: [] },
   });
@@ -26,12 +35,11 @@ function setBoard(p, lastMove) {
 
 function show() {
   const p = queue[i];
-  step = 0; fen = p.fen; t0 = Date.now();
+  step = 0; fen = p.fen; t0 = Date.now(); missed = false;
   $('count').textContent = `${i + 1} of ${queue.length}`;
   $('line').textContent = ' '; $('line').className = 'line';
   $('next').hidden = true;
-  const lm = p.last_move ? [p.last_move.slice(0, 2), p.last_move.slice(2, 4)] : undefined;
-  setBoard(p, lm);
+  setBoard(p, p.last_move ? [p.last_move.slice(0, 2), p.last_move.slice(2, 4)] : undefined);
 }
 
 function play(uci) {
@@ -40,38 +48,54 @@ function play(uci) {
   fen = makeFen(pos.toSetup());
 }
 
+async function record(p, uci, ok) {
+  const ms = Date.now() - t0;
+  const source = p.source || 'own';
+  ok ? done.ok++ : done.bad++;
+  await store.save('chess_attempts', { puzzle_id: p.id, source, uci, ok, ms, step, tags: p.tags || [] });
+  const c = { puzzle_id: p.id, ...nextCard(cards.get(p.id) || null, ok, ms, today), last_at: new Date().toISOString() };
+  cards.set(p.id, c);
+  await store.save('chess_cards', c);
+  if (source === 'bank' && !cache.get(`seen-${p.id}-${today}`, false)) {   // rating moves on lichess puzzles only, once a day each
+    cache.set(`seen-${p.id}-${today}`, true);
+    profile = { ...profile, ...glicko(profile, [{ rating: p.rating, rd: BANK_RD, score: ok ? 1 : 0 }]) };
+    await store.save('chess_profile', { id: 1, rating: profile.rating, rd: profile.rd, vol: profile.vol, started: profile.started });
+  }
+  cache.set('chess_cards_cache', [...cards.values()]);
+  cache.set('chess_profile_cache', profile);
+}
+
 function onMove(orig, dest) {
   const p = queue[i];
-  const role = position(fen).board.get(parseSq(orig))?.role;
+  const role = position(fen).board.get(sq(orig))?.role;
   const lastRank = (p.side === 'w' && dest[1] === '8') || (p.side === 'b' && dest[1] === '1');
   const uci = normaliseUci(orig, dest, role, role === 'pawn' && lastRank ? 'queen' : undefined);
   const r = judge(p, uci, step);
-  attempts.push({ puzzle_id: p.id, source: p.source || 'own', uci, ok: r.ok, ms: Date.now() - t0, tags: p.tags || [], step });
   $('line').textContent = (r.ok ? '' : '✗ ') + r.phrase;
   $('line').className = 'line ' + (r.ok ? 'ok' : 'bad');
+  cg.set({ movable: { color: undefined } });
   if (r.ok && r.reply) {
     play(uci);
-    cg.set({ movable: { color: undefined } });
     setTimeout(() => { play(r.reply); step += 2; setBoard(p, [r.reply.slice(0, 2), r.reply.slice(2, 4)]); }, 450);
     return;
   }
-  cg.set({ movable: { color: undefined } });
   if (!r.ok) {
+    missed = true;
     const want = p.source === 'bank' ? p.solution[step] : p.best;
     cg.setAutoShapes([{ orig: want.slice(0, 2), dest: want.slice(2, 4), brush: 'green' }]);
   }
+  record(p, uci, r.ok && !missed);
   $('next').hidden = false;
 }
-
-function parseSq(name) { return (name.charCodeAt(0) - 97) + 8 * (Number(name[1]) - 1); }
 
 function tick() {
   const s = Math.floor((Date.now() - started) / 1000);
   $('clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-function finish() {
-  document.querySelector('main').innerHTML = `<p class="done">Done for today ✓<br><small>${attempts.filter(a => a.ok).length} right · ${attempts.filter(a => !a.ok).length} to repeat</small></p>`;
+function finish(text = 'Done for today ✓') {
+  document.querySelector('main').innerHTML =
+    `<p class="done">${text}<br><small>${done.ok} right · ${done.bad} to repeat · puzzle rating ${Math.round(profile.rating)}</small></p>`;
 }
 
 $('next').onclick = () => {
@@ -80,13 +104,47 @@ $('next').onclick = () => {
   show();
 };
 
-async function load() {
-  const own = await (await fetch('data/puzzles.json')).json();
-  const bank = await (await fetch('data/bank/hangingPiece.json')).json();
-  queue = [...own, ...bank.slice(0, 20).map(bankToPuzzle)];
+async function fetchJson(url) { return (await fetch(url)).json(); }
+
+async function load(key) {
+  client = createClient(SUPABASE_URL, SUPABASE_KEY, {
+    global: { headers: { 'x-chess-key': key } }, auth: { persistSession: false },
+  });
+  const insert = (t, row) => (t === 'chess_attempts' ? client.from(t).insert(row) : client.from(t).upsert(row));
+  store = makeStore({ insert, storage: localStorage });
+  await store.flush();
+
+  const since = new Date(Date.now() - 7 * 864e5).toISOString();
+  const [c, pr, at] = await Promise.all([
+    client.from('chess_cards').select('*'), client.from('chess_profile').select('*').eq('id', 1),
+    client.from('chess_attempts').select('ok,tags,at').gte('at', since),
+  ]).catch(() => [{ error: 1 }, { error: 1 }, { error: 1 }]);
+  const cardRows = c.error ? cache.get('chess_cards_cache', []) : c.data;
+  cards = new Map(cardRows.map(r => [r.puzzle_id, r]));
+  profile = pr.error || !pr.data?.length ? cache.get('chess_profile_cache', profile) : pr.data[0];
+  const attempts = at.error ? [] : at.data;
+
+  const own = await fetchJson('data/puzzles.json');
+  const bank = Object.fromEntries(await Promise.all(THEMES.map(async t => [t, await fetchJson(`data/bank/${t}.json`)])));
+  queue = build(today, own, bank, [...cards.values()], profile, attempts);
+  if (!queue.length) return finish('Nothing due today ✓');
   started = Date.now();
   setInterval(tick, 1000);
   show();
 }
 
-load();
+const saved = localStorage.getItem('chess_key');
+if (saved) load(saved);
+else {
+  $('keyform').hidden = false;
+  $('board').hidden = true;
+  $('count').textContent = 'Chess coach';
+  $('keyform').onsubmit = (e) => {
+    e.preventDefault();
+    const k = $('key').value.trim();
+    if (!k) return;
+    localStorage.setItem('chess_key', k);
+    $('keyform').hidden = true; $('board').hidden = false;
+    load(k);
+  };
+}

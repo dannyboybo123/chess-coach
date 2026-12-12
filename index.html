@@ -17,7 +17,8 @@
   "chessops/san": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/san/+esm",
   "chessops/compat": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/compat/+esm",
   "chessops/attacks": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/attacks/+esm",
-  "chessops/squareSet": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/squareSet/+esm"
+  "chessops/squareSet": "https://cdn.jsdelivr.net/npm/chessops@0.15.2/squareSet/+esm",
+  "@supabase/supabase-js": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
 } }
 </script>
 </head>
@@ -27,6 +28,11 @@
   <div id="board" class="board"></div>
   <p id="line" class="line">&nbsp;</p>
   <button id="next" hidden>Next</button>
+  <form id="keyform" hidden>
+    <p class="line">Device key (once per device)</p>
+    <input id="key" autocomplete="off" spellcheck="false">
+    <button>Save</button>
+  </form>
 </main>
 <script type="module" src="app.js"></script>
 </body>
