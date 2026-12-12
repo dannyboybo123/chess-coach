@@ -15,6 +15,7 @@ def test_lichess_normalised():
     assert g.color == "b"  # white is xstcrs, so he is black
     assert g.lichess_evals and "eval" in g.lichess_evals[0]
     assert normalise_lichess(LI[1]).lichess_evals is None
+    assert g.rating == LI[0]["players"]["black"]["rating"]
 
 
 def test_chesscom_pgn_parsed():
@@ -22,6 +23,7 @@ def test_chesscom_pgn_parsed():
     assert g.site == "chesscom" and g.color in ("w", "b")
     assert len(g.pgn_moves) > 5 and g.pgn_moves[0][0] in "abcdefghNBRQKO"
     assert g.lichess_evals is None
+    assert g.rating == CC[0]["white" if g.color == "w" else "black"]["rating"]
 
 
 def test_skips_variants_and_empty():
