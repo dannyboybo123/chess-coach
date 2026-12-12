@@ -2,19 +2,26 @@
 import { bankToPuzzle } from './play.js';
 import { addDays } from './srs.js';
 
-const NEW_OWN = 10, BANK_FILL = 30, NEAR = 150;
+const NEW_OWN = 10, BANK_FILL = 30, BANDS = [150, 300, 600, Infinity];
+export const GENERIC = new Set(['advantage', 'crushing', 'equality']);   // on almost every puzzle: never a weakness
 
 export const limitMinutes = (day) => (day <= '2027-01-28' ? 20 : 60);
 
-export function weakestTheme(attempts, today, themes) {
+// themes ordered by his misses in the last 7 days, then hanging pieces, then the rest; generic tags last
+export function themeRanking(attempts, today, themes) {
   const since = addDays(today, -7);
   const miss = {};
   for (const a of attempts) {
     if (a.ok || (a.at || '').slice(0, 10) < since) continue;
-    for (const t of a.tags || []) if (themes.includes(t)) miss[t] = (miss[t] || 0) + 1;
+    for (const t of a.tags || []) if (themes.includes(t) && !GENERIC.has(t)) miss[t] = (miss[t] || 0) + 1;
   }
-  const best = Object.entries(miss).sort((x, y) => y[1] - x[1])[0];
-  return best ? best[0] : 'hangingPiece';
+  const ranked = Object.entries(miss).sort((x, y) => y[1] - x[1]).map(([t]) => t);
+  const rest = ['hangingPiece', ...themes.filter(t => !GENERIC.has(t)), ...themes.filter(t => GENERIC.has(t))];
+  return [...new Set([...ranked, ...rest])].filter(t => themes.includes(t));
+}
+
+export function weakestTheme(attempts, today, themes) {
+  return themeRanking(attempts, today, themes)[0] || 'hangingPiece';
 }
 
 export function build(today, puzzles, bank, cards, profile, attempts) {
@@ -30,8 +37,20 @@ export function build(today, puzzles, bank, cards, profile, attempts) {
     .sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, NEW_OWN);
 
   const rating = profile?.rating ?? 1500;
-  const theme = weakestTheme(attempts, today, Object.keys(bank));
-  const fill = (bank[theme] || []).filter(b => !card.has(`bank-${b.id}`) && Math.abs(b.rating - rating) <= NEAR)
-    .slice(0, BANK_FILL).map(bankToPuzzle);
+  const fill = [];
+  const taken = new Set();
+  // weakest theme first; widen the rating band before moving to the next theme, so the fill never runs dry
+  for (const theme of themeRanking(attempts, today, Object.keys(bank))) {
+    for (const band of BANDS) {
+      for (const b of bank[theme] || []) {
+        if (fill.length >= BANK_FILL) break;
+        const id = `bank-${b.id}`;
+        if (card.has(id) || taken.has(id) || Math.abs(b.rating - rating) > band) continue;
+        taken.add(id);
+        fill.push(bankToPuzzle(b));
+      }
+    }
+    if (fill.length >= BANK_FILL) break;
+  }
   return [...due, ...fresh, ...fill];
 }

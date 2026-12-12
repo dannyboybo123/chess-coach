@@ -1,5 +1,6 @@
 // Progress view: one big number + a line per item, and the themes he misses most this week.
 import { addDays } from './srs.js';
+import { GENERIC } from './session.js';
 
 const NAMES = { mateIn1: 'Mate in 1', mateIn2: 'Mate in 2', fork: 'Forks', pin: 'Pins', skewer: 'Skewers',
   discoveredAttack: 'Discovered attacks', hangingPiece: 'Hanging pieces', trappedPiece: 'Trapped pieces',
@@ -12,7 +13,7 @@ function shares(attempts, from, to) {
   for (const a of attempts) {
     const d = (a.at || '').slice(0, 10);
     if (a.ok || d < from || d >= to) continue;
-    for (const t of a.tags || []) if (NAMES[t]) { c[t] = (c[t] || 0) + 1; n++; }
+    for (const t of a.tags || []) if (NAMES[t] && !GENERIC.has(t)) { c[t] = (c[t] || 0) + 1; n++; }
   }
   return Object.fromEntries(Object.entries(c).map(([t, v]) => [t, v / n]));
 }

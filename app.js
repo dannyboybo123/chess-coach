@@ -8,7 +8,7 @@ import { position, judge, normaliseUci, attackedBy, tapActive } from './play.js'
 import { build, limitMinutes } from './session.js';
 import { next as nextCard } from './srs.js';
 import { update as glicko, DEFAULT } from './glicko.js';
-import { makeStore } from './store.js';
+import { makeStore, fetchAll, keyAccepted } from './store.js';
 import { renderProgress } from './progress.js';
 import { SUPABASE_URL, SUPABASE_KEY, BANK_RD } from './config.js';
 
@@ -77,7 +77,7 @@ async function record(p, uci, ok) {
   const ms = Date.now() - t0;
   const source = p.source || 'own';
   ok ? done.ok++ : done.bad++;
-  await store.save('chess_attempts', { puzzle_id: p.id, source, uci, ok, ms, step, tags: p.tags || [] });
+  await store.save('chess_attempts', { puzzle_id: p.id, source, uci, ok, ms, step, tags: p.tags || [], at: new Date().toISOString() });
   const c = { puzzle_id: p.id, ...nextCard(cards.get(p.id) || null, ok, ms, today), last_at: new Date().toISOString() };
   cards.set(p.id, c);
   await store.save('chess_cards', c);
@@ -130,7 +130,11 @@ $('next').onclick = () => {
   show();
 };
 
-async function fetchJson(url) { return (await fetch(url)).json(); }
+async function fetchJson(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url} ${r.status}`);
+  return r.json();
+}
 
 async function load(key) {
   client = createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -138,13 +142,16 @@ async function load(key) {
   });
   const insert = (t, row) => (t === 'chess_attempts' ? client.from(t).insert(row) : client.from(t).upsert(row));
   store = makeStore({ insert, storage: localStorage });
-  await store.flush();
+  store.flush();                                   // in the background: a hanging connection must not block the board
 
   const since = new Date(Date.now() - 14 * 864e5).toISOString();
   const [c, pr, at] = await Promise.all([
-    client.from('chess_cards').select('*'), client.from('chess_profile').select('*').eq('id', 1),
+    fetchAll((a, b) => client.from('chess_cards').select('*').order('puzzle_id').range(a, b))
+      .then(data => ({ data, error: null }), error => ({ data: null, error })),
+    client.from('chess_profile').select('*').eq('id', 1),
     client.from('chess_attempts').select('ok,tags,at').gte('at', since),
   ]).catch(() => [{ error: 1 }, { error: 1 }, { error: 1 }]);
+  if (keyAccepted(pr) === false) return askKey('Key not accepted. Check it and type it again.');
   const cardRows = c.error ? cache.get('chess_cards_cache', []) : c.data;
   cards = new Map(cardRows.map(r => [r.puzzle_id, r]));
   profile = pr.error || !pr.data?.length ? cache.get('chess_profile_cache', profile) : pr.data[0];
@@ -168,18 +175,32 @@ async function load(key) {
   show();
 }
 
-const saved = localStorage.getItem('chess_key');
-if (saved) load(saved);
-else {
+function askKey(message) {
+  localStorage.removeItem('chess_key');
   $('keyform').hidden = false;
+  $('today').hidden = false;
   $('board').hidden = true;
   $('count').textContent = 'Chess coach';
+  if (message) $('keyform').querySelector('p').textContent = message;
   $('keyform').onsubmit = (e) => {
     e.preventDefault();
     const k = $('key').value.trim();
     if (!k) return;
     localStorage.setItem('chess_key', k);
     $('keyform').hidden = true; $('board').hidden = false;
-    load(k);
+    start(k);
   };
 }
+
+function start(key) {
+  load(key).catch((err) => {
+    $('count').textContent = 'Chess coach';
+    $('line').className = 'line bad';
+    $('line').textContent = `Could not load today's puzzles (${err.message || err}). Check the connection and reload.`;
+  });
+}
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { type: 'module' }).catch(() => {});
+const saved = localStorage.getItem('chess_key');
+if (saved) start(saved);
+else askKey();
