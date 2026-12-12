@@ -15,4 +15,4 @@
 ## Log
 - 2026-12-12 project created; diagnosis scripts in `tools/`.
 - 2026-12-12 evening: backfill done (826 games → 3664 errors → 2568 puzzles). Full copy in `data/puzzles_full.json`, trimmed copy (7.3 MB) published; live page opens at "1 of 40". Night task "Chess builder" runs 23:00 from here on.
-- 2026-12-12 spesa: Altro → "Scacchi" opens this site full-screen inside the spesa app (spesa-bot commit b85ba4d on `build`, 1208 tests pass). NOT LIVE YET: Vercel sign-in expired; Daniel runs `cd "C:\Users\MARS GAMING WHITE\spesa-bot\web"; npx vercel login`, then `npx vercel deploy --prod --yes` from `web/`, then check https://spesa-3kfp0onirw.vercel.app/?tab=chess.
+- 2026-12-12 spesa: Altro → "Scacchi" opens this site full-screen inside the spesa app (spesa-bot commit b85ba4d on `build`, 1208 tests pass). LIVE since 19:40, verified on https://spesa-3kfp0onirw.vercel.app (Altro → Scacchi → board "1 of 40").
