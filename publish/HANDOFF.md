@@ -18,3 +18,4 @@ The nightly build and the website.
 - 2026-12-12 minor fixes: lock `data/nightly.lock` (busy if under 3 h old, removed at the end); `state.json` = `{"lichess": ms, "chesscom": ms}` (old `{"last_ms"}` still read), no file → 3 days back; unreadable games advance the state; `read_rows()` dedupes games.jsonl by site+id; `run(clock=...)` for tests.
 - 2026-12-12 backfill ran on the old code: its untrimmed site/data/puzzles.json was split by hand (full → data/puzzles_full.json, trim() → site), then published. state.json is still the old {"last_ms"} form; tonight's run reads it and rewrites it per site.
 - 2026-12-13: published puzzles keep `prev_fen` (trim KEEP) so the page plays the opponent's move out.
+- 2026-12-13: each game also gets a check row (progress.checks.game_check: opening line, up3/won, drops, mistake themes) merged into site/data/checks.json at each checkpoint, kept 120 days (CHECK_DAYS).

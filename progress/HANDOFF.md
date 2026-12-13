@@ -15,3 +15,4 @@ Progress lines for the page → `site/data/progress.json`.
 ## Log
 - 2026-12-12 built (Task 10).
 - 2026-12-12 write(history, rows, out) takes the output path (nightly passes root/site/data/progress.json).
+- 2026-12-13 `checks.py`: opening_check / game_check / merge_checks — the nightly's per-game check (site/data/checks.json), read by site/day.js and the Progress page's before/after box. Seed: tools/seed_checks.py (309 games, 13 Dec).
