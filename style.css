@@ -14,7 +14,7 @@ body { margin: 0; min-height: 100vh; display: grid; place-items: center; color: 
   border: 1px solid var(--edge); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
   box-shadow: 0 10px 40px rgba(0,0,0,.12); }
 header { display: flex; justify-content: space-between; font-size: 15px; color: var(--muted); padding: 2px 4px 10px; }
-.board { width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; touch-action: none; }
+.board { width: min(100%, calc(100dvh - 215px)); margin: 0 auto; aspect-ratio: 1; border-radius: 10px; overflow: hidden; touch-action: none; }  /* short screen (inside spesa): header, chips, line and button still fit */
 cg-board { -webkit-tap-highlight-color: transparent; }
 body { touch-action: manipulation; }  /* no double-tap zoom wait on buttons */
 .line { min-height: 2.6em; margin: 12px 4px 8px; font-size: 16px; line-height: 1.35; }
