@@ -89,3 +89,11 @@ test('a won position is used only if the page’s own engine also sees +2.5 or m
   assert.equal(d.winUsable(420), true);
   assert.equal(d.winUsable(180), false);
 });
+
+test('the day keeps its openings: one first seen today is taken off the fresh ones; a line left in a game comes back', () => {
+  const lines = ['a', 'b', 'c', 'd'].map(id => ({ id }));
+  const cards = [{ puzzle_id: 'open-a', step: 0, due: '2026-12-14', first_day: '2026-12-13' },
+    { puzzle_id: 'open-b', step: 1, due: '2026-12-20', first_day: '2026-12-13' }];
+  assert.deepEqual(d.dueToday(lines, cards, '2026-12-13', 'open-', 3).map(l => l.id), ['c']);
+  assert.deepEqual(d.dueToday(lines, cards, '2026-12-13', 'open-', 3, new Set(['b'])).map(l => l.id), ['b', 'c']);
+});

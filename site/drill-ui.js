@@ -19,7 +19,7 @@ function uciOf(fen, side, orig, dest) {
 export function makeOpenings(ctx, lines) {
   let list = [], k = 0;
   const mode = {
-    load(cards) { list = dueToday(lines, cards, ctx.today, 'open-', 3); k = 0; },
+    load(cards, { back } = {}) { list = dueToday(lines, cards, ctx.today, 'open-', 3, back); k = 0; },
     count: () => Math.max(0, list.length - k),
     show() { if (k >= list.length) return ctx.modeDone('Openings done for today ✓'); run(list[k]); },
     next() { k += 1; mode.show(); },
@@ -75,7 +75,7 @@ export function makeEngineDrill(ctx, kind, items) {
   const prefix = kind === 'win' ? 'win-' : 'end-';
   const label = kind === 'win' ? 'Win' : 'Endgames';
   const mode = {
-    load(cards) { list = dueToday(items, cards, ctx.today, prefix, kind === 'win' ? 2 : 1); k = 0; },
+    load(cards, { fresh } = {}) { list = dueToday(items, cards, ctx.today, prefix, fresh ?? (kind === 'win' ? 2 : 1)); k = 0; },
     count: () => Math.max(0, list.length - k),
     show() { if (k >= list.length) return ctx.modeDone(`${label} done for today ✓`); run(list[k]); },
     next() { k += 1; mode.show(); },

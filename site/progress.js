@@ -25,6 +25,22 @@ export function themeShares(attempts, today) {
   return Object.entries(now).sort((a, b) => b[1] - a[1]).map(([tag, share]) => ({ tag, share, prev: prev[tag] || 0 }));
 }
 
+// the nightly game checks before and after the drills began: drops per game, wins kept from +3, staying in the lines
+export const DRILLS_FROM = '2026-12-13';
+export function beforeAfter(rows, from = DRILLS_FROM) {
+  const split = (keep, value) => {
+    const day = (r) => new Date(r.ms).toLocaleDateString('en-CA');
+    const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+    const b = rows.filter(r => keep(r) && day(r) < from).map(value), a = rows.filter(r => keep(r) && day(r) >= from).map(value);
+    return { before: avg(b), after: avg(a), nb: b.length, na: a.length };
+  };
+  return {
+    drops: split(r => typeof r.drops === 'number', r => r.drops),
+    kept: split(r => r.up3 === true, r => (r.won ? 1 : 0)),
+    stay: split(r => !!r.opening, r => (r.opening.left ? 0 : 1)),
+  };
+}
+
 export function sparkPath(points, w, h) {
   if (!points.length) return '';
   if (points.length === 1) return `M0,${h / 2} L${w},${h / 2}`;
@@ -40,9 +56,20 @@ function tile(title, points, note = '') {
     ${note ? `<small>${note}</small>` : ''}</div>`;
 }
 
-export function renderProgress(el, data, profile, attempts, today) {
+function compareTile(checks) {
+  const b = beforeAfter(checks);
+  const num = (v) => (v === null ? '–' : (Math.round(v * 10) / 10).toFixed(1));
+  const pct = (v) => (v === null ? '–' : `${Math.round(v * 100)}%`);
+  const row = (name, x, f) => `<div class="row"><span>${name}</span><span>${f(x.before)} → ${f(x.after)} <small>(${x.nb} · ${x.na} games)</small></span></div>`;
+  return `<div class="tile"><div class="tile-head"><span>Your games: before → since the drills (${DRILLS_FROM.slice(8)} Dec)</span></div>
+    ${row('Pieces left hanging per game', b.drops, num)}${row('Won when you were +3', b.kept, pct)}${row('Stayed in your opening lines', b.stay, pct)}
+    <small>From the nightly check of your new games. Lower is better for hanging pieces; higher for the other two.</small></div>`;
+}
+
+export function renderProgress(el, data, profile, attempts, today, checks = []) {
   const themes = themeShares(attempts, today);
   el.innerHTML = [
+    compareTile(checks),
     `<div class="tile"><div class="tile-head"><span>Puzzle rating</span><b>${Math.round(profile.rating)}</b></div><small>± ${Math.round(profile.rd)}</small></div>`,
     tile('lichess rapid · goal 2000', data.lichess_rapid || []),
     tile('lichess blitz', data.lichess_blitz || []),

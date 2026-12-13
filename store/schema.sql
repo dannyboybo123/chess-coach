@@ -6,7 +6,7 @@ create extension if not exists pgcrypto with schema extensions;
 create table if not exists public.chess_attempts (
   id bigserial primary key,
   puzzle_id text not null,
-  source text not null check (source in ('own', 'bank')),
+  source text not null check (source in ('own', 'bank', 'opening', 'win', 'endgame')),
   uci text not null,
   ok boolean not null,
   ms integer not null,
@@ -19,7 +19,8 @@ create table if not exists public.chess_cards (
   puzzle_id text primary key,
   step integer not null,
   due date not null,
-  last_at timestamptz not null default now()
+  last_at timestamptz not null default now(),
+  first_day date                        -- the day he first saw it: keeps the day's list the same on every open
 );
 
 create table if not exists public.chess_profile (
@@ -40,3 +41,13 @@ create policy chess_profile_open on public.chess_profile for all to anon using (
 
 grant select, insert, update on public.chess_attempts, public.chess_cards, public.chess_profile to anon;
 grant usage, select on sequence public.chess_attempts_id_seq to anon;
+
+-- 13 Dec 2026: the day's practice time, shared by phone, PC and spesa (counts only time spent practising)
+create table if not exists public.chess_days (
+  day date primary key,
+  ms integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+alter table public.chess_days enable row level security;
+create policy chess_days_open on public.chess_days for all to anon using (true) with check (true);
+grant select, insert, update on public.chess_days to anon;

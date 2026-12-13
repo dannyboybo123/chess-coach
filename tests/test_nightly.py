@@ -210,3 +210,26 @@ def test_the_night_adds_win_positions_from_lost_games(tmp_path):
             history_fetcher=lambda: [])
     wins = _j.loads((tmp_path / "site" / "data" / "wins.json").read_text(encoding="utf-8"))
     assert [w["id"] for w in wins] == ["g1-16", "old-9"] and r.wins == 1
+
+
+@pytest.mark.engine
+@pytest.mark.skipif(not stockfish_path(), reason="Stockfish not installed")
+def test_the_night_checks_each_new_game(tmp_path):
+    import json as _j
+    _site(tmp_path)
+    (tmp_path / "site" / "data" / "openings.json").write_text(
+        '[{"id": "ruy", "side": "w", "moves": ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4"]}]', encoding="utf-8")
+    now = dt.datetime(2026, 12, 12, 23, 0)
+    t = int(now.timestamp() * 1000) - 3600000                              # a game an hour before the run
+    (tmp_path / "site" / "data" / "checks.json").write_text(f'[{{"site": "lichess", "id": "old", "ms": {t - 1}}}]',
+                                                            encoding="utf-8")
+    (tmp_path / "data" / "state.json").write_text('{"lichess": 0, "chesscom": 0}')
+    moves = "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 O-O f6 d4 exd4 Nxd4 c5 Ne2 Qxd1 Rxd1 Bd7".split()
+    evals = [{"eval": 20} for _ in moves]
+    g = Game("lichess", "g1", t, "w", moves, "blitz", evals, "https://lichess.org/g1", 1100, won=False)
+    run(now, now + dt.timedelta(minutes=65), root=tmp_path, fetcher=lambda s: [g], publish=False,
+        history_fetcher=lambda: [])
+    rows = _j.loads((tmp_path / "site" / "data" / "checks.json").read_text(encoding="utf-8"))
+    assert [r["id"] for r in rows] == ["old", "g1"]
+    assert rows[1]["opening"] == {"lines": ["ruy"], "left": True, "ply": 6, "played": "Bxc6"}
+    assert rows[1]["up3"] is False and rows[1]["won"] is False

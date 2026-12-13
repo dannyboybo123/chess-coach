@@ -59,6 +59,7 @@ def _log(root: Path, r: Report, started: dt.datetime) -> None:
 
 SITES = ("lichess", "chesscom")
 LOCK_STALE = dt.timedelta(hours=3)
+CHECK_DAYS = 120                                        # game checks kept for the page
 
 
 def _state(root: Path, now: dt.datetime | None = None) -> dict:
@@ -131,6 +132,7 @@ def _run(now, deadline, root, fetcher=None, engine_path=None, publish=True, game
     from puzzler.build import build_puzzle
     from phrases.phrases import attach
     from progress.progress import is_simple_drop, write as write_progress, fetch_history
+    from progress.checks import game_check, merge_checks
 
     if games is None:
         from fetch.fetch import fetch_new
@@ -143,6 +145,12 @@ def _run(now, deadline, root, fetcher=None, engine_path=None, publish=True, game
     new_puzzles, new_wins, last_ms = [], [], _state(root, now)
     wins_file = root / "site" / "data" / "wins.json"
     old_wins = json.loads(wins_file.read_text(encoding="utf-8")) if wins_file.exists() else []
+    checks_file = root / "site" / "data" / "checks.json"
+    old_checks = json.loads(checks_file.read_text(encoding="utf-8")) if checks_file.exists() else []
+    lines_file = root / "site" / "data" / "openings.json"
+    lines = json.loads(lines_file.read_text(encoding="utf-8")) if lines_file.exists() else []
+    themes = {f.stem for f in (root / "site" / "data" / "bank").glob("*.json")}
+    new_checks, oldest_ms = [], int((now - dt.timedelta(days=CHECK_DAYS)).timestamp() * 1000)
     full_file = root / "data" / "puzzles_full.json"
     src = full_file if full_file.exists() else puzzles_file
     old = json.loads(src.read_text(encoding="utf-8")) if src.exists() else []
@@ -155,6 +163,9 @@ def _run(now, deadline, root, fetcher=None, engine_path=None, publish=True, game
                                            separators=(",", ":")), encoding="utf-8")
         if new_wins:
             wins_file.write_text(json.dumps(merge_wins(old_wins, new_wins[::-1]), ensure_ascii=False), encoding="utf-8")
+        if new_checks:
+            checks_file.write_text(json.dumps(merge_checks(old_checks, new_checks, oldest_ms), ensure_ascii=False,
+                                              separators=(",", ":")), encoding="utf-8")
         (root / "data" / "state.json").write_text(json.dumps(last_ms))
 
     with Engine(path) as eng, open(rows_file, "a", encoding="utf-8") as rows_out:
@@ -180,8 +191,10 @@ def _run(now, deadline, root, fetcher=None, engine_path=None, publish=True, game
             new_puzzles += built
             if spot:
                 new_wins.append(spot)
+            drops = sum(is_simple_drop(e) for e in errs)
+            new_checks.append(game_check(g, after, [t for p in built for t in p.get("tags", [])], drops, lines, themes))
             rows_out.write(json.dumps({"site": g.site, "id": g.id, "played_ms": g.played_ms, "speed": g.speed,
-                                       "rating": g.rating, "drops": sum(is_simple_drop(e) for e in errs)}) + "\n")
+                                       "rating": g.rating, "drops": drops}) + "\n")
             last_ms[g.site] = max(last_ms[g.site], g.played_ms)
             if k % 25 == 0:
                 rows_out.flush(); checkpoint()

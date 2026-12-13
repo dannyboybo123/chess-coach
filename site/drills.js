@@ -32,12 +32,14 @@ export function lineMove(line, ply, uci) {
   return { ok: false, want, san, phrase: `In this line the move is ${san}.` };
 }
 
-// due cards of this kind first (oldest due first), then up to `fresh` items never seen, in file order
-export function dueToday(items, cards, today, prefix, fresh) {
+// due cards of this kind first (oldest due first), then lines a game brought back, then up to `fresh` items never seen,
+// less the ones first seen today (so a second open the same day keeps the day's list)
+export function dueToday(items, cards, today, prefix, fresh, back = new Set()) {
   const card = new Map(cards.filter(c => c.puzzle_id.startsWith(prefix)).map(c => [c.puzzle_id.slice(prefix.length), c]));
-  const due = items.filter(x => card.has(x.id) && card.get(x.id).due <= today)
+  const due = items.filter(x => card.has(x.id) && (card.get(x.id).due <= today || back.has(x.id)))
     .sort((a, b) => card.get(a.id).due.localeCompare(card.get(b.id).due));
-  return [...due, ...items.filter(x => !card.has(x.id)).slice(0, fresh)];
+  const seenToday = [...card.values()].filter(c => c.first_day === today).length;
+  return [...due, ...items.filter(x => !card.has(x.id)).slice(0, Math.max(0, fresh - seenToday))];
 }
 
 // ---- engine output
