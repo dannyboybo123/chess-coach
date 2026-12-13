@@ -8,7 +8,8 @@ import { position, judge, normaliseUci, attackedBy, tapActive, puzzleTimer } fro
 import { build, limitMinutes } from './session.js';
 import { next as nextCard } from './srs.js';
 import { update as glicko, DEFAULT } from './glicko.js';
-import { makeStore, fetchAll, sessionStart, profileToSave, withTimeout } from './store.js';
+import { makeStore, fetchAll, profileToSave, withTimeout } from './store.js';
+import { practise, mergeUsed, pickMode, newToday, doneToday, comeBack, gameMisses, relearn, winFresh } from './day.js';
 import { renderProgress } from './progress.js';
 import { makeBoard, lm } from './board.js';
 import { makeEngine } from './engine.js';
@@ -20,7 +21,8 @@ const today = new Date().toLocaleDateString('en-CA');           // YYYY-MM-DD, l
 const THEMES = ['mateIn1', 'mateIn2', 'fork', 'pin', 'skewer', 'discoveredAttack', 'hangingPiece', 'trappedPiece',
   'backRankMate', 'deflection', 'attraction', 'capturingDefender', 'exposedKing', 'defensiveMove', 'advantage'];
 
-let client, store, queue = [], i = 0, step = 0, fen = '', started = 0, timer = puzzleTimer(0), missed = false, profileSource = 'default';
+let client, store, queue = [], i = 0, step = 0, fen = '', timer = puzzleTimer(0), missed = false, profileSource = 'default';
+let used = 0, lastTick = Date.now(), lastAction = Date.now(), savedUsed = -1, dayReady = false, puzzlesDone = 0;   // practice ms today, shared by every device
 let cards = new Map(), profile = { ...DEFAULT, started: today }, done = { ok: 0, bad: 0 }, recent = [], mode = 'puzzles', modes = {};
 // empty until the first exercise is ready: no start position that looks playable while the data loads
 const cg = Chessground($('board'), { fen: '8/8/8/8/8/8/8/8', blockTouchScroll: true, animation: { duration: 250 }, highlight: { lastMove: true, check: true } });
@@ -34,7 +36,10 @@ const cache = { get: (k, d) => JSON.parse(localStorage.getItem(k) || 'null') ?? 
 let token = 0;
 const claim = () => { const t = ++token; return () => t === token; };   // a timer from an exercise he has left does nothing
 const say = (text, cls = '') => { $('line').textContent = text; $('line').className = `line ${cls}`; };
-const timeUp = () => Date.now() - started >= limitMinutes(today) * 60000;
+const timeUp = () => used >= limitMinutes(today) * 60000;
+const isOwn = (id) => !id.startsWith('bank-') && !/^(open|win|end)-/.test(id);
+const isPuzzle = (id) => isOwn(id) || id.startsWith('bank-');
+const counts = () => Object.fromEntries(Object.entries(modes).map(([m, x]) => [m, x.count()]));
 
 function setBoard(p, lastMove) {
   board.view(fen, lastMove);
@@ -45,7 +50,7 @@ function setBoard(p, lastMove) {
 function show() {
   const p = queue[i], alive = claim();
   step = 0; fen = p.fen; timer = puzzleTimer(Date.now()); missed = false;
-  $('count').textContent = `${i + 1} of ${queue.length}`;
+  $('count').textContent = `${puzzlesDone + i + 1} of ${puzzlesDone + queue.length}`;
   say(' ');
   $('next').hidden = true; $('tapdone').hidden = true;
   const opened = () => {
@@ -95,7 +100,8 @@ function play(uci) {
 async function saveResult({ id, source, uci, ok, ms, tags, stepNo = 0, cardMs = ms }) {
   ok ? done.ok++ : done.bad++;
   await store.save('chess_attempts', { puzzle_id: id, source, uci, ok, ms: Math.min(ms, 2e9), step: stepNo, tags, at: new Date().toISOString() });
-  const c = { puzzle_id: id, ...nextCard(cards.get(id) || null, ok, cardMs, today), last_at: new Date().toISOString() };
+  const c = { puzzle_id: id, ...nextCard(cards.get(id) || null, ok, cardMs, today), last_at: new Date().toISOString(),
+    first_day: cards.get(id)?.first_day || today };
   cards.set(id, c);
   await store.save('chess_cards', c);
   cache.set('chess_cards_cache', [...cards.values()]);
@@ -148,7 +154,11 @@ const puzzles = {
 
 // ---------------------------------------------------------------- modes, clock, day end
 function tick() {
-  const s = Math.floor((Date.now() - started) / 1000);
+  const now = Date.now();
+  used = practise(used, { gap: now - lastTick, sinceAction: now - lastAction, visible: document.visibilityState === 'visible' });
+  lastTick = now;
+  if (dayReady) cache.set('chess_day', { day: today, ms: used });
+  const s = Math.floor(used / 1000);
   $('clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
@@ -191,9 +201,22 @@ function select(m) {
   modes[m].show();
 }
 
+// the day's practice time goes to the server every 30 s and when the page goes to the background
+function saveUsed() {
+  if (!dayReady || used === savedUsed) return;     // never before the saved time is read: 0 would overwrite it
+  savedUsed = used;
+  store.save('chess_days', { day: today, ms: Math.round(used), updated_at: new Date().toISOString() });
+}
+for (const ev of ['pointerdown', 'keydown', 'touchstart']) document.addEventListener(ev, () => { lastAction = Date.now(); }, { passive: true });
+document.addEventListener('visibilitychange', () => { lastTick = Date.now(); if (document.visibilityState === 'hidden') saveUsed(); });
+
 $('next').onclick = () => {
   $('next').hidden = true;
   if (timeUp()) return finishDay();
+  if (mode === 'puzzles') {           // after 12 minutes of puzzles the drills get their turn
+    const m = pickMode(used, today, { ...counts(), puzzles: puzzles.count() - 1 });
+    if (m !== 'puzzles') { i += 1; return select(m); }
+  }
   modes[mode].next();
   refreshChips();
 };
@@ -215,35 +238,46 @@ async function load() {
   const since = new Date(Date.now() - 14 * 864e5).toISOString();
   const failed = [{ error: 1 }, { error: 1 }, { error: 1 }];
   // a database that does not answer in 8 s: go on with this phone's saved copy instead of "Loading…" for ever
-  const [c, pr, at] = await withTimeout(Promise.all([
+  const [c, pr, at, dy] = await withTimeout(Promise.all([
     fetchAll((a, b) => client.from('chess_cards').select('*').order('puzzle_id').range(a, b))
       .then(data => ({ data, error: null }), error => ({ data: null, error })),
     client.from('chess_profile').select('*').eq('id', 1),
     client.from('chess_attempts').select('ok,tags,at').gte('at', since),
-  ]), 8000).catch(() => failed);
+    client.from('chess_days').select('ms').eq('day', today),
+  ]), 8000).catch(() => [...failed, { error: 1 }]);
   const cardRows = c.error ? cache.get('chess_cards_cache', []) : c.data;
   cards = new Map(cardRows.map(r => [r.puzzle_id, r]));
   if (!pr.error && pr.data?.length) { profile = pr.data[0]; profileSource = 'server'; }
   else if (cache.get('chess_profile_cache', null)) { profile = cache.get('chess_profile_cache', profile); profileSource = 'cache'; }
   const attempts = at.error ? [] : at.data;
   recent = attempts;
+  used = mergeUsed(cache.get('chess_day', null), dy.error ? 0 : dy.data?.[0]?.ms, today);
+  dayReady = true;
 
   const progressData = await fetchJson('data/progress.json').catch(() => ({}));
+  let checkRows = [];
   $('toggle').onclick = (e) => {
     e.preventDefault();
     const showing = !$('progress').hidden;
-    if (!showing) renderProgress($('progress'), progressData, profile, recent, today);
+    if (!showing) renderProgress($('progress'), progressData, profile, recent, today, checkRows);
     $('progress').hidden = showing; $('today').hidden = !showing;
     $('toggle').textContent = showing ? 'Progress' : 'Today';
   };
-  const [own, openings, wins, endgames, bankList] = await Promise.all([
+  const [own, openings, wins, endgames, checks, bankList] = await Promise.all([
     fetchJson('data/puzzles.json'),
     fetchJson('data/openings.json').catch(() => []),
     fetchJson('data/wins.json').catch(() => []),
     fetchJson('data/endgames.json').catch(() => []),
+    fetchJson('data/checks.json').catch(() => []),     // the nightly check of his new games
     Promise.all(THEMES.map(async t => [t, await fetchJson(`data/bank/${t}.json`)])),
   ]);
-  queue = build(today, own, Object.fromEntries(bankList), [...cards.values()], profile, attempts);
+  checkRows = checks;
+  const cardList = [...cards.values()];
+  queue = build(today, own, Object.fromEntries(bankList), cardList, profile, attempts, {
+    ownNew: newToday(cardList, today, isOwn), bankNew: newToday(cardList, today, (id) => id.startsWith('bank-')),
+    relearn: relearn(checks, cardList, own, today), gameMisses: gameMisses(checks),
+  });
+  puzzlesDone = doneToday(cardList, today, isPuzzle);
 
   const ctx = {
     board, today, claim, say, engine: makeEngine(),
@@ -253,13 +287,16 @@ async function load() {
     modeDone,
   };
   modes = { puzzles, openings: makeOpenings(ctx, openings), win: makeEngineDrill(ctx, 'win', wins), endgames: makeEngineDrill(ctx, 'endgame', endgames) };
-  for (const m of ['openings', 'win', 'endgames']) modes[m].load([...cards.values()]);
+  modes.openings.load(cardList, { back: comeBack(checks, cardList) });
+  modes.win.load(cardList, { fresh: winFresh(checks) });
+  modes.endgames.load(cardList);
   for (const b of document.querySelectorAll('#modes .chip')) b.onclick = () => select(b.dataset.mode);
   $('modes').classList.remove('off');
 
-  started = sessionStart(localStorage, today, Date.now());
+  lastTick = Date.now();
   setInterval(tick, 1000);
-  select(['puzzles', 'openings', 'win', 'endgames'].find(m => modes[m].count() > 0) || 'puzzles');
+  setInterval(saveUsed, 30000);
+  select(pickMode(used, today, counts()));
 }
 
 function start() {

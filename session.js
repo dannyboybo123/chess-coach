@@ -24,7 +24,10 @@ export function weakestTheme(attempts, today, themes) {
   return themeRanking(attempts, today, themes)[0] || 'hangingPiece';
 }
 
-export function build(today, puzzles, bank, cards, profile, attempts) {
+// extra: { ownNew, bankNew } = new today already (from the saved cards), relearn = puzzle ids a game mistake brings back,
+// gameMisses = his game mistakes shaped like missed puzzles
+export function build(today, puzzles, bank, cards, profile, attempts, extra = {}) {
+  const { ownNew = 0, bankNew = 0, relearn = [], gameMisses = [] } = extra;
   const card = new Map(cards.map(c => [c.puzzle_id, c]));
   const bankById = new Map();
   for (const items of Object.values(bank)) for (const b of items) bankById.set(`bank-${b.id}`, b);
@@ -33,24 +36,25 @@ export function build(today, puzzles, bank, cards, profile, attempts) {
   const due = cards.filter(c => c.due <= today)
     .map(c => ownById.get(c.puzzle_id) || (bankById.has(c.puzzle_id) ? bankToPuzzle(bankById.get(c.puzzle_id)) : null))
     .filter(Boolean);
+  const back = relearn.filter(id => !due.some(p => p.id === id)).map(id => ownById.get(id)).filter(Boolean);
   const fresh = puzzles.filter(p => !card.has(p.id))
-    .sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, NEW_OWN);
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, Math.max(0, NEW_OWN - ownNew));
 
   const rating = profile?.rating ?? 1500;
-  const fill = [];
+  const fill = [], room = Math.max(0, BANK_FILL - bankNew);
   const taken = new Set();
   // weakest theme first; widen the rating band before moving to the next theme, so the fill never runs dry
-  for (const theme of themeRanking(attempts, today, Object.keys(bank))) {
+  for (const theme of themeRanking([...attempts, ...gameMisses], today, Object.keys(bank))) {
     for (const band of BANDS) {
       for (const b of bank[theme] || []) {
-        if (fill.length >= BANK_FILL) break;
+        if (fill.length >= room) break;
         const id = `bank-${b.id}`;
         if (card.has(id) || taken.has(id) || Math.abs(b.rating - rating) > band) continue;
         taken.add(id);
         fill.push(bankToPuzzle(b));
       }
     }
-    if (fill.length >= BANK_FILL) break;
+    if (fill.length >= room) break;
   }
-  return [...due, ...fresh, ...fill];
+  return [...due, ...back, ...fresh, ...fill];
 }
