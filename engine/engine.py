@@ -84,22 +84,32 @@ def _lichess_cp(a: dict) -> int:
     return MATE_CP if a["mate"] > 0 else -MATE_CP
 
 
-def find_errors(game, eng: Engine | None, ms: int = 150) -> list[ErrorPos]:
+def evals(game, eng: Engine | None, ms: int = 150) -> list | None:
+    """cp from White's side after each move: lichess's analysis when the game has it, else Stockfish."""
     board = chess.Board()
-    moves = []
-    for san in game.pgn_moves:
-        moves.append(board.push_san(san))
+    moves = [board.push_san(san) for san in game.pgn_moves]
     n = len(moves)
     an = game.lichess_evals
     if an and len(an) >= n - 1:
-        after = [_lichess_cp(an[i]) if i < len(an) else None for i in range(n)]
-    elif eng:
+        return [_lichess_cp(an[i]) if i < len(an) else None for i in range(n)]
+    if eng:
         b = chess.Board()
         after = []
         for m in moves:
             b.push(m)
             after.append(eng.eval(b, ms))
-    else:
+        return after
+    return None
+
+
+def find_errors(game, eng: Engine | None, ms: int = 150, after: list | None = None) -> list[ErrorPos]:
+    board = chess.Board()
+    moves = []
+    for san in game.pgn_moves:
+        moves.append(board.push_san(san))
+    an = game.lichess_evals
+    after = after if after is not None else evals(game, eng, ms)
+    if after is None:
         return []
     mine = chess.WHITE if game.color == "w" else chess.BLACK
     out: list[ErrorPos] = []

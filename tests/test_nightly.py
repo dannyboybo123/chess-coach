@@ -187,3 +187,26 @@ def test_backfill_finds_the_position_before_the_opponent_move():
     fen = "r1bqk2r/ppp3p1/2np1n2/2B1p1pp/2B1P3/2NP1Q2/PPP2PPP/R4RK1 w kq - 2 11"
     assert prev_fen_for(g, 20, fen, "g4f6") == "r1bqk2r/ppp3p1/2np4/2B1p1pp/2B1P1n1/2NP1Q2/PPP2PPP/R4RK1 b kq - 1 10"
     assert prev_fen_for(g, 20, fen, "a2a3") is None          # a puzzle that does not match its game is left alone
+
+
+
+def test_new_win_positions_go_first_without_repeats():
+    out = nightly.merge_wins([{"id": "a", "v": 1}, {"id": "b"}], [{"id": "c"}, {"id": "a", "v": 2}])
+    assert [w["id"] for w in out] == ["c", "a", "b"] and out[1]["v"] == 2
+
+
+@pytest.mark.engine
+@pytest.mark.skipif(not stockfish_path(), reason="Stockfish not installed")
+def test_the_night_adds_win_positions_from_lost_games(tmp_path):
+    import json as _j
+    _site(tmp_path)
+    (tmp_path / "site" / "data" / "wins.json").write_text('[{"id": "old-9"}]', encoding="utf-8")
+    (tmp_path / "data" / "state.json").write_text('{"lichess": 0, "chesscom": 0}')
+    moves = "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Ba7 h3 h6 Nbd2 Re8 Nf1 Be6".split()
+    evals = [{"eval": 400 if i == 15 else 20} for i in range(len(moves))]   # +4 before his 9th move (ply 16)
+    lost = Game("lichess", "g1", 5, "w", moves, "blitz", evals, "https://lichess.org/g1", 1100, won=False)
+    now = dt.datetime(2026, 12, 12, 23, 0)
+    r = run(now, now + dt.timedelta(minutes=65), root=tmp_path, fetcher=lambda s: [lost], publish=False,
+            history_fetcher=lambda: [])
+    wins = _j.loads((tmp_path / "site" / "data" / "wins.json").read_text(encoding="utf-8"))
+    assert [w["id"] for w in wins] == ["g1-16", "old-9"] and r.wins == 1

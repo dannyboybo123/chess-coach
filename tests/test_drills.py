@@ -61,3 +61,17 @@ def test_every_endgame_is_the_result_it_claims():
     with Engine() as eng:
         for e in json.loads(ENDGAMES.read_text(encoding="utf-8")):
             assert check_endgame(e, eng), e["id"]
+
+
+def test_win_spot_from_a_nightly_game_uses_the_engine_scores():
+    from drills.build import win_spot_game
+    from fetch.fetch import Game
+    evals = [20, 30, 25, 30, 40, 200, 350, 500, 450, 400, 100, -200, -900, -10000]
+    g = Game("chesscom", "123", 1765584000000, "w", MOVES, "blitz", None, "https://www.chess.com/game/live/123", won=False)
+    s = win_spot_game(g, evals, min_ply=4)
+    assert s["id"] == "123-8" and s["cp"] == 500 and s["played"] == "Nxf7"
+    assert s["game_url"] == "https://www.chess.com/game/live/123" and s["date"] == "2025-12-13"
+    g.won = True
+    assert win_spot_game(g, evals, min_ply=4) is None
+    g.won = False
+    assert win_spot_game(g, None, min_ply=4) is None

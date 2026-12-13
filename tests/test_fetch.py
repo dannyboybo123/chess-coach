@@ -39,3 +39,11 @@ def test_skips_variants_and_empty():
     assert normalise_chesscom(r, "odin_valkiri123") is None
     assert normalise_chesscom(d, "odin_valkiri123") is None
     assert normalise_chesscom(n, "odin_valkiri123") is None
+
+
+def test_games_know_whether_he_won():
+    assert normalise_lichess(LI[0]).won is False            # he is black, white won
+    assert normalise_lichess(LI[1]).won is False            # he is white, black won
+    assert normalise_chesscom(CC[0], "odin_valkiri123").won is False   # he was checkmated
+    w = copy.deepcopy(LI[0]); w["winner"] = "black"
+    assert normalise_lichess(w).won is True

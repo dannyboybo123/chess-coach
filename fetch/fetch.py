@@ -26,6 +26,7 @@ class Game:
     lichess_evals: list | None
     url: str
     rating: int | None = None   # his rating in that game
+    won: bool | None = None     # False for a loss or a draw
 
 
 def normalise_lichess(o: dict) -> Game | None:
@@ -37,7 +38,8 @@ def normalise_lichess(o: dict) -> Game | None:
     white = o["players"]["white"].get("user", {}).get("id") == LI_USER
     me = o["players"]["white" if white else "black"]
     return Game("lichess", o["id"], o["createdAt"], "w" if white else "b", moves, o["speed"],
-                o.get("analysis") or None, f"https://lichess.org/{o['id']}", me.get("rating"))
+                o.get("analysis") or None, f"https://lichess.org/{o['id']}", me.get("rating"),
+                o.get("winner") == ("white" if white else "black"))
 
 
 def normalise_chesscom(o: dict, user: str = CC_USER) -> Game | None:
@@ -54,7 +56,8 @@ def normalise_chesscom(o: dict, user: str = CC_USER) -> Game | None:
         return None
     white = o["white"]["username"].lower() == user.lower()
     return Game("chesscom", o["url"].rsplit("/", 1)[-1], o["end_time"] * 1000, "w" if white else "b", moves,
-                o["time_class"], None, o["url"], o["white" if white else "black"].get("rating"))
+                o["time_class"], None, o["url"], o["white" if white else "black"].get("rating"),
+                o["white" if white else "black"].get("result") == "win")
 
 
 def _get(url: str, accept: str | None = None) -> str:

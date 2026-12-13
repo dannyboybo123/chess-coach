@@ -20,6 +20,7 @@ class Report:
     games: int = 0
     errors: int = 0
     puzzles: int = 0
+    wins: int = 0
     published: bool = False
     notes: list = field(default_factory=list)
 
@@ -42,6 +43,12 @@ def merge_puzzles(old: list, new: list) -> list:
             order.append(p["id"])
         byid[p["id"]] = p
     return [byid[i] for i in order]
+
+
+def merge_wins(old: list, new: list) -> list:
+    """new positions first (his recent habits), no id twice."""
+    ids = {w["id"] for w in new}
+    return new + [w for w in old if w["id"] not in ids]
 
 
 def _log(root: Path, r: Report, started: dt.datetime) -> None:
@@ -119,7 +126,8 @@ def _run(now, deadline, root, fetcher=None, engine_path=None, publish=True, game
     if not path:
         r.reason = "no-stockfish"; _log(root, r, now); return r
 
-    from engine.engine import Engine, find_errors
+    from engine.engine import Engine, find_errors, evals
+    from drills.build import win_spot_game
     from puzzler.build import build_puzzle
     from phrases.phrases import attach
     from progress.progress import is_simple_drop, write as write_progress, fetch_history
@@ -132,7 +140,9 @@ def _run(now, deadline, root, fetcher=None, engine_path=None, publish=True, game
             r.reason = "fetch-failed"; r.notes.append(str(ex)); _log(root, r, now); return r
     rows_file = root / "data" / "games.jsonl"
     puzzles_file = root / "site" / "data" / "puzzles.json"
-    new_puzzles, last_ms = [], _state(root, now)
+    new_puzzles, new_wins, last_ms = [], [], _state(root, now)
+    wins_file = root / "site" / "data" / "wins.json"
+    old_wins = json.loads(wins_file.read_text(encoding="utf-8")) if wins_file.exists() else []
     full_file = root / "data" / "puzzles_full.json"
     src = full_file if full_file.exists() else puzzles_file
     old = json.loads(src.read_text(encoding="utf-8")) if src.exists() else []
@@ -143,6 +153,8 @@ def _run(now, deadline, root, fetcher=None, engine_path=None, publish=True, game
         puzzles_file.parent.mkdir(parents=True, exist_ok=True)
         puzzles_file.write_text(json.dumps([trim(p) if "answers" in p else p for p in merged], ensure_ascii=False,
                                            separators=(",", ":")), encoding="utf-8")
+        if new_wins:
+            wins_file.write_text(json.dumps(merge_wins(old_wins, new_wins[::-1]), ensure_ascii=False), encoding="utf-8")
         (root / "data" / "state.json").write_text(json.dumps(last_ms))
 
     with Engine(path) as eng, open(rows_file, "a", encoding="utf-8") as rows_out:
@@ -150,7 +162,9 @@ def _run(now, deadline, root, fetcher=None, engine_path=None, publish=True, game
             if deadline and clock() >= deadline:
                 r.notes.append("stopped at the deadline"); break
             try:
-                errs = find_errors(g, eng)
+                after = evals(g, eng)
+                errs = find_errors(g, eng, after=after)
+                spot = win_spot_game(g, after)
                 built = []
                 for e in errs:
                     p = build_puzzle(e, eng)
@@ -164,6 +178,8 @@ def _run(now, deadline, root, fetcher=None, engine_path=None, publish=True, game
                 continue
             r.games += 1; r.errors += len(errs)
             new_puzzles += built
+            if spot:
+                new_wins.append(spot)
             rows_out.write(json.dumps({"site": g.site, "id": g.id, "played_ms": g.played_ms, "speed": g.speed,
                                        "rating": g.rating, "drops": sum(is_simple_drop(e) for e in errs)}) + "\n")
             last_ms[g.site] = max(last_ms[g.site], g.played_ms)
@@ -171,6 +187,7 @@ def _run(now, deadline, root, fetcher=None, engine_path=None, publish=True, game
                 rows_out.flush(); checkpoint()
     checkpoint()
     r.puzzles = len(new_puzzles)
+    r.wins = len(new_wins)
     rows = read_rows(rows_file)
     try:
         history = (history_fetcher or fetch_history)()

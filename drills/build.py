@@ -55,29 +55,41 @@ def _cp(a: dict) -> int | None:
     return a.get("eval") if "eval" in a else None
 
 
+def _spot(gid: str, moves: list, color: str, after: list, url: str, played_ms: int, min_ply: int) -> dict | None:
+    """first position (his move, after move 8) where he was +3..+9; after[i] = cp from White's side after move i."""
+    sign = 1 if color == "w" else -1
+    b = chess.Board()
+    prev_fen, last = None, None
+    for i, san in enumerate(moves):
+        mine = (i % 2 == 0) == (color == "w")
+        if mine and i >= min_ply and i - 1 < len(after):
+            cp = after[i - 1]
+            if cp is not None and WIN_MIN <= sign * cp <= WIN_MAX:
+                return {"id": f"{gid}-{i}", "fen": b.fen(), "prev_fen": prev_fen, "last_move": last, "side": color,
+                        "cp": sign * cp, "played": san, "game_url": url,
+                        "date": dt.datetime.fromtimestamp(played_ms / 1000).strftime("%Y-%m-%d")}
+        prev_fen = b.fen()
+        m = b.push_san(san)
+        last = m.uci()
+    return None
+
+
 def win_spot(o: dict, user: str = LI_USER, min_ply: int = 16) -> dict | None:
-    """first position (his move, after move 8) where he was +3..+9 by lichess's analysis, in a game he did not win."""
+    """from a raw lichess game with lichess's analysis, in a game he did not win."""
     an, moves = o.get("analysis"), o.get("moves", "").split()
     if not an or not moves:
         return None
     color = "w" if o["players"]["white"].get("user", {}).get("id") == user else "b"
     if o.get("winner") == ("white" if color == "w" else "black"):
         return None
-    sign = 1 if color == "w" else -1
-    b = chess.Board()
-    prev_fen, last = None, None
-    for i, san in enumerate(moves):
-        mine = (i % 2 == 0) == (color == "w")
-        if mine and i >= min_ply and i - 1 < len(an):
-            cp = _cp(an[i - 1])
-            if cp is not None and WIN_MIN <= sign * cp <= WIN_MAX:
-                return {"id": f"{o['id']}-{i}", "fen": b.fen(), "prev_fen": prev_fen, "last_move": last, "side": color,
-                        "cp": sign * cp, "played": san, "game_url": f"https://lichess.org/{o['id']}",
-                        "date": dt.datetime.fromtimestamp(o["createdAt"] / 1000).strftime("%Y-%m-%d")}
-        prev_fen = b.fen()
-        m = b.push_san(san)
-        last = m.uci()
-    return None
+    return _spot(o["id"], moves, color, [_cp(a) for a in an], f"https://lichess.org/{o['id']}", o["createdAt"], min_ply)
+
+
+def win_spot_game(g, after: list | None, min_ply: int = 16) -> dict | None:
+    """from a nightly game (either site) with the scores the nightly already computed."""
+    if g.won or not after:
+        return None
+    return _spot(g.id, g.pgn_moves, g.color, after, g.url, g.played_ms, min_ply)
 
 
 def check_endgame(e: dict, eng, ms: int = 1500) -> bool:
