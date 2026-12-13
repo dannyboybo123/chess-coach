@@ -78,5 +78,5 @@ def build_puzzle(err: ErrorPos, eng: Engine) -> dict | None:
     else:
         tags = answers[err.played]["tags"]
     return {"id": f"{err.game_id}-{err.ply}", "fen": err.fen_before, "side": "w" if board.turn else "b",
-            "last_move": err.last_move, "kind": kind, "best": best, "answers": answers, "tags": tags,
+            "last_move": err.last_move, "prev_fen": err.fen_prev, "kind": kind, "best": best, "answers": answers, "tags": tags,
             "played": err.played, "game_url": "", "date": dt.date.today().isoformat()}

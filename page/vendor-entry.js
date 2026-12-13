@@ -2,7 +2,7 @@
 export { Chessground } from '@lichess-org/chessground';
 export { Chess } from 'chessops/chess';
 export { parseFen, makeFen } from 'chessops/fen';
-export { parseUci } from 'chessops/util';
-export { makeSan } from 'chessops/san';
+export { parseUci, makeUci } from 'chessops/util';
+export { makeSan, parseSan } from 'chessops/san';
 export { chessgroundDests } from 'chessops/compat';
 export { createClient } from '@supabase/supabase-js';

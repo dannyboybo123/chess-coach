@@ -95,7 +95,7 @@ def test_published_puzzle_is_trimmed_to_what_the_page_uses():
     for a in full["answers"].values():
         a["phrase"] = "x"
     t = nightly.trim(full)
-    assert set(t) == {"id", "fen", "side", "last_move", "kind", "best", "tags", "date", "game_url", "answers"}
+    assert set(t) == {"id", "fen", "prev_fen", "side", "last_move", "kind", "best", "tags", "date", "game_url", "answers"}
     assert all(set(a) == {"ok", "phrase"} for a in t["answers"].values())
     assert len(_json.dumps(t)) < len(_json.dumps(full)) / 2
 
@@ -163,6 +163,8 @@ def test_real_game_makes_published_puzzles(tmp_path):
     assert r.games == 1 and r.puzzles >= 2 and {"qIwOHVbY-18", "qIwOHVbY-20"} <= ids
     p20 = next(p for p in site if p["id"] == "qIwOHVbY-20")
     assert p20["game_url"] == "https://lichess.org/qIwOHVbY" and set(p20["answers"]["c5b4"]) == {"ok", "phrase"}
+    # the page opens the puzzle one move earlier and plays the opponent's move (13 Dec 2026)
+    assert p20["prev_fen"] == "r1bqk2r/ppp3p1/2np4/2B1p1pp/2B1P1n1/2NP1Q2/PPP2PPP/R4RK1 b kq - 1 10"
 
 
 @pytest.mark.engine
@@ -176,3 +178,12 @@ def test_deadline_reached_mid_run_keeps_what_was_done(tmp_path):
     r = run(now, now + dt.timedelta(minutes=65), root=tmp_path, fetcher=lambda s: [g1, g2], publish=False,
             history_fetcher=lambda: [], clock=lambda: next(ticks))
     assert r.games == 1 and "stopped at the deadline" in r.notes and r.puzzles >= 2
+
+
+def test_backfill_finds_the_position_before_the_opponent_move():
+    # puzzles published before 13 Dec 2026 have no prev_fen; tools/add_prev_fen.py rebuilds it from the game
+    from tools.add_prev_fen import prev_fen_for
+    g = _real_game()
+    fen = "r1bqk2r/ppp3p1/2np1n2/2B1p1pp/2B1P3/2NP1Q2/PPP2PPP/R4RK1 w kq - 2 11"
+    assert prev_fen_for(g, 20, fen, "g4f6") == "r1bqk2r/ppp3p1/2np4/2B1p1pp/2B1P1n1/2NP1Q2/PPP2PPP/R4RK1 b kq - 1 10"
+    assert prev_fen_for(g, 20, fen, "a2a3") is None          # a puzzle that does not match its game is left alone

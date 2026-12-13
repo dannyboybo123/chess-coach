@@ -24,7 +24,7 @@ class Report:
     notes: list = field(default_factory=list)
 
 
-KEEP = ("id", "fen", "side", "last_move", "kind", "best", "tags", "date", "game_url")
+KEEP = ("id", "fen", "prev_fen", "side", "last_move", "kind", "best", "tags", "date", "game_url")
 
 
 def trim(p: dict) -> dict:

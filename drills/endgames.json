@@ -1,0 +1,9 @@
+[
+  {"id": "kq-mate", "name": "Queen mate", "task": "Checkmate with king and queen. Box the king in, bring your king, never stalemate.", "fen": "8/8/8/4k3/8/8/8/4K2Q w - - 0 1", "side": "w", "goal": "mate", "limit": 20},
+  {"id": "kr-mate", "name": "Rook mate", "task": "Checkmate with king and rook: cut the king off, push it to the edge with your king's help.", "fen": "8/8/8/4k3/8/8/8/R3K3 w - - 0 1", "side": "w", "goal": "mate", "limit": 30},
+  {"id": "two-rook-mate", "name": "Two-rook ladder", "task": "Checkmate with two rooks: they take turns checking and guarding the next rank.", "fen": "8/8/8/3k4/8/8/8/1R2K1R1 w - - 0 1", "side": "w", "goal": "mate", "limit": 12},
+  {"id": "kp-win", "name": "King and pawn: win", "task": "Promote the pawn. Your king walks in front of it.", "fen": "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1", "side": "w", "goal": "promote", "limit": 12},
+  {"id": "kp-hold", "name": "King and pawn: hold", "task": "You have only the king: stop the pawn. Stand in front of it and take the opposition.", "fen": "8/8/8/4k3/8/8/4P3/4K3 b - - 0 1", "side": "b", "goal": "hold", "limit": 15},
+  {"id": "lucena", "name": "Lucena", "task": "Promote: build a bridge with your rook (rook to the 4th rank) to shield your king from checks.", "fen": "1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1", "side": "w", "goal": "promote", "limit": 15},
+  {"id": "philidor", "name": "Philidor", "task": "Hold the draw: keep your rook on the 6th rank until the pawn moves forward, then check from behind.", "fen": "4k3/7r/8/3KP3/8/8/8/1R6 b - - 0 1", "side": "b", "goal": "hold", "limit": 15}
+]

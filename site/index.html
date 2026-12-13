@@ -24,8 +24,15 @@
 <body>
 <main class="glass">
   <header><span id="count">Loading…</span><span><span id="clock">0:00</span> · <a id="toggle" href="#">Progress</a></span></header>
+  <nav id="modes" class="modes off">
+    <button class="chip on" data-mode="puzzles">Puzzles <small></small></button>
+    <button class="chip" data-mode="openings">Openings <small></small></button>
+    <button class="chip" data-mode="win">Win <small></small></button>
+    <button class="chip" data-mode="endgames">Endgames <small></small></button>
+  </nav>
   <section id="progress" hidden></section>
   <div id="today"><div id="board" class="board"></div>
+  <p id="done" class="done" hidden></p>
   <p id="line" class="line">&nbsp;</p>
   <button id="tapdone" hidden>Done</button>
   <button id="next" hidden>Next</button>
