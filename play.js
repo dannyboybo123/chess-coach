@@ -27,7 +27,7 @@ export function bankToPuzzle(b) {
   const pos = position(b.fen);
   pos.play(parseUci(b.moves[0]));
   return {
-    id: `bank-${b.id}`, source: 'bank', fen: makeFen(pos.toSetup()), side: pos.turn === 'white' ? 'w' : 'b',
+    id: `bank-${b.id}`, source: 'bank', prev_fen: b.fen, fen: makeFen(pos.toSetup()), side: pos.turn === 'white' ? 'w' : 'b',
     last_move: b.moves[0], solution: b.moves.slice(1), rating: b.rating, tags: b.themes,
   };
 }

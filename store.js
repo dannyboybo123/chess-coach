@@ -55,3 +55,8 @@ export function profileToSave(profile, source) {
   if (source === 'default') return null;
   return { id: 1, rating: profile.rating, rd: profile.rd, vol: profile.vol, started: profile.started };
 }
+
+// a promise that gives up after ms (a database that never answers must not keep the page on "Loading…")
+export function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+}

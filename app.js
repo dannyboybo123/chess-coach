@@ -1,6 +1,6 @@
-// The page: today's queue on the lichess board, one-line explanations, repeats, puzzle rating, saving.
+// The page: four exercises on the lichess board (puzzles, openings, keeping a win, endgames), one-line explanations,
+// repeats, puzzle rating, saving. The 20-minute day (60 from February) covers all four.
 import { Chessground } from '@lichess-org/chessground';
-import { chessgroundDests } from 'chessops/compat';
 import { parseUci } from 'chessops/util';
 import { makeFen } from 'chessops/fen';
 import { createClient } from '@supabase/supabase-js';
@@ -8,8 +8,11 @@ import { position, judge, normaliseUci, attackedBy, tapActive, puzzleTimer } fro
 import { build, limitMinutes } from './session.js';
 import { next as nextCard } from './srs.js';
 import { update as glicko, DEFAULT } from './glicko.js';
-import { makeStore, fetchAll, sessionStart, profileToSave } from './store.js';
+import { makeStore, fetchAll, sessionStart, profileToSave, withTimeout } from './store.js';
 import { renderProgress } from './progress.js';
+import { makeBoard, lm } from './board.js';
+import { makeEngine } from './engine.js';
+import { makeOpenings, makeEngineDrill } from './drill-ui.js';
 import { SUPABASE_URL, SUPABASE_KEY, BANK_RD } from './config.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,32 +21,45 @@ const THEMES = ['mateIn1', 'mateIn2', 'fork', 'pin', 'skewer', 'discoveredAttack
   'backRankMate', 'deflection', 'attraction', 'capturingDefender', 'exposedKing', 'defensiveMove', 'advantage'];
 
 let client, store, queue = [], i = 0, step = 0, fen = '', started = 0, timer = puzzleTimer(0), missed = false, profileSource = 'default';
-let cards = new Map(), profile = { ...DEFAULT, started: today }, done = { ok: 0, bad: 0 }, recent = [];
-const cg = Chessground($('board'), { blockTouchScroll: true, animation: { duration: 200 }, highlight: { lastMove: true, check: true } });
+let cards = new Map(), profile = { ...DEFAULT, started: today }, done = { ok: 0, bad: 0 }, recent = [], mode = 'puzzles', modes = {};
+// empty until the first exercise is ready: no start position that looks playable while the data loads
+const cg = Chessground($('board'), { fen: '8/8/8/8/8/8/8/8', blockTouchScroll: true, animation: { duration: 250 }, highlight: { lastMove: true, check: true } });
 // chessground ends a drag only on touchend; a touch the phone cancels would leave the piece stuck in the air
 document.addEventListener('touchcancel', () => cg.cancelMove());
+const board = makeBoard(cg);
 
 const sideColor = (p) => (p.side === 'w' ? 'white' : 'black');
 const sq = (n) => (n.charCodeAt(0) - 97) + 8 * (Number(n[1]) - 1);
 const cache = { get: (k, d) => JSON.parse(localStorage.getItem(k) || 'null') ?? d, set: (k, v) => localStorage.setItem(k, JSON.stringify(v)) };
+let token = 0;
+const claim = () => { const t = ++token; return () => t === token; };   // a timer from an exercise he has left does nothing
+const say = (text, cls = '') => { $('line').textContent = text; $('line').className = `line ${cls}`; };
+const timeUp = () => Date.now() - started >= limitMinutes(today) * 60000;
 
 function setBoard(p, lastMove) {
-  const pos = position(fen);
-  cg.set({
-    fen, orientation: sideColor(p), turnColor: pos.turn, lastMove, check: pos.isCheck() ? pos.turn : false,
-    movable: { free: false, color: sideColor(p), dests: chessgroundDests(pos), events: { after: onMove } },
-    drawable: { autoShapes: [] },
-  });
+  board.view(fen, lastMove);
+  board.free(fen, sideColor(p), onMove);
 }
 
+// ---------------------------------------------------------------- puzzles
 function show() {
-  const p = queue[i];
+  const p = queue[i], alive = claim();
   step = 0; fen = p.fen; timer = puzzleTimer(Date.now()); missed = false;
   $('count').textContent = `${i + 1} of ${queue.length}`;
-  $('line').textContent = ' '; $('line').className = 'line';
-  $('next').hidden = true;
-  setBoard(p, p.last_move ? [p.last_move.slice(0, 2), p.last_move.slice(2, 4)] : undefined);
-  if (p.source !== 'bank' && p.last_move && tapActive(profile.started || today, today, recent, p.tags || [])) startTap(p);
+  say(' ');
+  $('next').hidden = true; $('tapdone').hidden = true;
+  const opened = () => {
+    setBoard(p, lm(p.last_move));
+    timer.restart(Date.now());
+    if (p.source !== 'bank' && p.last_move && tapActive(profile.started || today, today, recent, p.tags || [])) startTap(p);
+  };
+  if (p.prev_fen && p.last_move) {      // like lichess: the puzzle opens one move earlier and their move plays out
+    board.jump(p.prev_fen, undefined, sideColor(p));
+    setTimeout(() => { if (alive()) opened(); }, 500);
+  } else {
+    board.jump(p.fen, lm(p.last_move), sideColor(p));
+    opened();
+  }
 }
 
 // threat check: before moving, he taps what their last move attacked; shown, not scored
@@ -54,17 +70,17 @@ function startTap(p) {
     tapped.has(k) ? tapped.delete(k) : tapped.add(k);
     cg.setAutoShapes(circles(tapped, 'blue'));
   } } });
-  $('line').textContent = 'After their move: which of your pieces are under attack? Tap them, then Done.';
+  say('After their move: which of your pieces are under attack? Tap them, then Done. (Pieces move after Done.)');
   $('tapdone').hidden = false;
   $('tapdone').onclick = () => {
     const answer = attackedBy(p.fen, p.last_move, p.side);
     const pos = position(p.fen);
     const names = answer.map(k => `${pos.board.get(sq(k)).role} on ${k}`).join(' and ');
     const right = answer.length === tapped.size && answer.every(k => tapped.has(k));
-    $('line').textContent = (right ? '✓ ' : '') + (answer.length ? `Under attack: your ${names}. Now find your move.` : 'Nothing of yours is under attack. Now find your move.');
-    $('line').className = 'line ' + (right ? 'ok' : '');
+    say((right ? '✓ ' : '') + (answer.length ? `Under attack: your ${names}. Now find your move.` : 'Nothing of yours is under attack. Now find your move.'), right ? 'ok' : '');
     $('tapdone').hidden = true;
-    cg.set({ events: { select: undefined }, movable: { color: sideColor(p), dests: chessgroundDests(position(fen)) } });
+    cg.set({ events: { select: undefined } });
+    board.free(fen, sideColor(p), onMove);
     cg.setAutoShapes(circles(new Set(answer), 'red'));
     timer.restart(Date.now());
   };
@@ -76,63 +92,110 @@ function play(uci) {
   fen = makeFen(pos.toSetup());
 }
 
-async function record(p, uci, ok) {
-  const ms = timer.elapsed(Date.now());
-  const source = p.source || 'own';
+async function saveResult({ id, source, uci, ok, ms, tags, stepNo = 0, cardMs = ms }) {
   ok ? done.ok++ : done.bad++;
-  await store.save('chess_attempts', { puzzle_id: p.id, source, uci, ok, ms, step, tags: p.tags || [], at: new Date().toISOString() });
-  const c = { puzzle_id: p.id, ...nextCard(cards.get(p.id) || null, ok, ms, today), last_at: new Date().toISOString() };
-  cards.set(p.id, c);
+  await store.save('chess_attempts', { puzzle_id: id, source, uci, ok, ms: Math.min(ms, 2e9), step: stepNo, tags, at: new Date().toISOString() });
+  const c = { puzzle_id: id, ...nextCard(cards.get(id) || null, ok, cardMs, today), last_at: new Date().toISOString() };
+  cards.set(id, c);
   await store.save('chess_cards', c);
+  cache.set('chess_cards_cache', [...cards.values()]);
+  refreshChips();
+}
+
+async function record(p, uci, ok) {
+  const source = p.source || 'own';
+  await saveResult({ id: p.id, source, uci, ok, ms: timer.elapsed(Date.now()), tags: p.tags || [], stepNo: step });
   if (source === 'bank' && !cache.get(`seen-${p.id}-${today}`, false)) {   // rating moves on lichess puzzles only, once a day each
     cache.set(`seen-${p.id}-${today}`, true);
     profile = { ...profile, ...glicko(profile, [{ rating: p.rating, rd: BANK_RD, score: ok ? 1 : 0 }]) };
     const row = profileToSave(profile, profileSource);
     if (row) await store.save('chess_profile', row);
   }
-  cache.set('chess_cards_cache', [...cards.values()]);
   cache.set('chess_profile_cache', profile);
 }
 
 function onMove(orig, dest) {
-  const p = queue[i];
+  const p = queue[i], alive = claim();
   const role = position(fen).board.get(sq(orig))?.role;
   const lastRank = (p.side === 'w' && dest[1] === '8') || (p.side === 'b' && dest[1] === '1');
   const uci = normaliseUci(orig, dest, role, role === 'pawn' && lastRank ? 'queen' : undefined);
   const r = judge(p, uci, step);
   cg.setAutoShapes([]);
-  $('line').textContent = (r.ok ? '' : '✗ ') + r.phrase;
-  $('line').className = 'line ' + (r.ok ? 'ok' : 'bad');
-  cg.set({ movable: { color: undefined } });
+  say((r.ok ? '' : '✗ ') + r.phrase, r.ok ? 'ok' : 'bad');
+  board.lock();
   if (r.ok && r.reply) {
     play(uci);
-    setTimeout(() => { play(r.reply); step += 2; setBoard(p, [r.reply.slice(0, 2), r.reply.slice(2, 4)]); }, 450);
+    setTimeout(() => { if (!alive()) return; play(r.reply); step += 2; setBoard(p, lm(r.reply)); }, 450);
     return;
   }
   if (!r.ok) {
     missed = true;
     const want = p.source === 'bank' ? p.solution[step] : p.best;
-    cg.setAutoShapes([{ orig: want.slice(0, 2), dest: want.slice(2, 4), brush: 'green' }]);
+    const last = step === 0 ? lm(p.last_move) : lm(p.solution[step - 1]);
+    takeBack(alive, { fen, lastMove: last }, want);
   }
   record(p, uci, r.ok && !missed);
   $('next').hidden = false;
 }
 
+const takeBack = (alive, back, want) => board.takeBack(alive, back, want);
+
+const puzzles = {
+  count: () => Math.max(0, queue.length - i),
+  show() { if (i >= queue.length) return modeDone('Puzzles done for today ✓'); show(); },
+  next() { i += 1; puzzles.show(); },
+};
+
+// ---------------------------------------------------------------- modes, clock, day end
 function tick() {
   const s = Math.floor((Date.now() - started) / 1000);
   $('clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-function finish(text = 'Done for today ✓') {
+function showBoard(on) {
+  $('board').hidden = !on; $('line').hidden = !on; $('done').hidden = on;
+  if (!on) { $('next').hidden = true; $('tapdone').hidden = true; }
+}
+
+function modeDone(text) {
+  claim();
+  $('count').textContent = 'Chess coach';
+  showBoard(false);
+  const left = Object.entries(modes).filter(([m, x]) => m !== mode && x.count() > 0).map(([m]) => NAMES[m]);
+  $('done').innerHTML = `${text}${left.length ? `<br><small>Still for today: ${left.join(', ')}.</small>` : ''}`;
+}
+
+function finishDay() {
+  claim();
+  showBoard(false);
+  $('count').textContent = 'Chess coach';
+  $('done').innerHTML = `Done for today ✓<br><small>${done.ok} right · ${done.bad} to repeat · puzzle rating ${Math.round(profile.rating)}</small>`;
+}
+
+const NAMES = { puzzles: 'Puzzles', openings: 'Openings', win: 'Win', endgames: 'Endgames' };
+function refreshChips() {
+  for (const b of document.querySelectorAll('#modes .chip')) {
+    const n = modes[b.dataset.mode]?.count() ?? 0;
+    b.querySelector('small').textContent = n ? String(n) : '✓';
+    b.classList.toggle('on', b.dataset.mode === mode);
+  }
+}
+
+function select(m) {
+  mode = m;
   $('today').hidden = false; $('progress').hidden = true; $('toggle').textContent = 'Progress';
-  $('today').innerHTML =
-    `<p class="done">${text}<br><small>${done.ok} right · ${done.bad} to repeat · puzzle rating ${Math.round(profile.rating)}</small></p>`;
+  refreshChips();
+  if (timeUp()) return finishDay();
+  showBoard(true);
+  $('next').hidden = true; $('tapdone').hidden = true;
+  modes[m].show();
 }
 
 $('next').onclick = () => {
-  i += 1;
-  if (i >= queue.length || Date.now() - started >= limitMinutes(today) * 60000) return finish();
-  show();
+  $('next').hidden = true;
+  if (timeUp()) return finishDay();
+  modes[mode].next();
+  refreshChips();
 };
 
 async function fetchJson(url) {
@@ -150,12 +213,14 @@ async function load() {
   store.flush();                                   // in the background: a hanging connection must not block the board
 
   const since = new Date(Date.now() - 14 * 864e5).toISOString();
-  const [c, pr, at] = await Promise.all([
+  const failed = [{ error: 1 }, { error: 1 }, { error: 1 }];
+  // a database that does not answer in 8 s: go on with this phone's saved copy instead of "Loading…" for ever
+  const [c, pr, at] = await withTimeout(Promise.all([
     fetchAll((a, b) => client.from('chess_cards').select('*').order('puzzle_id').range(a, b))
       .then(data => ({ data, error: null }), error => ({ data: null, error })),
     client.from('chess_profile').select('*').eq('id', 1),
     client.from('chess_attempts').select('ok,tags,at').gte('at', since),
-  ]).catch(() => [{ error: 1 }, { error: 1 }, { error: 1 }]);
+  ]), 8000).catch(() => failed);
   const cardRows = c.error ? cache.get('chess_cards_cache', []) : c.data;
   cards = new Map(cardRows.map(r => [r.puzzle_id, r]));
   if (!pr.error && pr.data?.length) { profile = pr.data[0]; profileSource = 'server'; }
@@ -171,24 +236,40 @@ async function load() {
     $('progress').hidden = showing; $('today').hidden = !showing;
     $('toggle').textContent = showing ? 'Progress' : 'Today';
   };
-  const own = await fetchJson('data/puzzles.json');
-  const bank = Object.fromEntries(await Promise.all(THEMES.map(async t => [t, await fetchJson(`data/bank/${t}.json`)])));
-  queue = build(today, own, bank, [...cards.values()], profile, attempts);
-  if (!queue.length) return finish('Nothing due today ✓');
+  const [own, openings, wins, endgames, bankList] = await Promise.all([
+    fetchJson('data/puzzles.json'),
+    fetchJson('data/openings.json').catch(() => []),
+    fetchJson('data/wins.json').catch(() => []),
+    fetchJson('data/endgames.json').catch(() => []),
+    Promise.all(THEMES.map(async t => [t, await fetchJson(`data/bank/${t}.json`)])),
+  ]);
+  queue = build(today, own, Object.fromEntries(bankList), [...cards.values()], profile, attempts);
+
+  const ctx = {
+    board, today, claim, say, engine: makeEngine(),
+    header: (t) => { $('count').textContent = t; },
+    nextButton: () => { $('next').hidden = false; },
+    save: (r) => saveResult({ ...r, cardMs: 1e9 }),    // drills never skip a repeat step for speed
+    modeDone,
+  };
+  modes = { puzzles, openings: makeOpenings(ctx, openings), win: makeEngineDrill(ctx, 'win', wins), endgames: makeEngineDrill(ctx, 'endgame', endgames) };
+  for (const m of ['openings', 'win', 'endgames']) modes[m].load([...cards.values()]);
+  for (const b of document.querySelectorAll('#modes .chip')) b.onclick = () => select(b.dataset.mode);
+  $('modes').classList.remove('off');
+
   started = sessionStart(localStorage, today, Date.now());
-  if (Date.now() - started >= limitMinutes(today) * 60000) return finish();   // time already used today (reload)
   setInterval(tick, 1000);
-  show();
+  select(['puzzles', 'openings', 'win', 'endgames'].find(m => modes[m].count() > 0) || 'puzzles');
 }
 
 function start() {
   load().catch((err) => {
     $('count').textContent = 'Chess coach';
-    $('line').className = 'line bad';
-    $('line').textContent = `Could not load today's puzzles (${err.message || err}). Check the connection and reload.`;
+    say(`Could not load today's puzzles (${err.message || err}). Check the connection and reload.`, 'bad');
   });
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { type: 'module' }).catch(() => {});
 localStorage.removeItem('chess_key');   // the device key was removed on 12 Dec 2026: the page is open
+say('Loading…');
 start();
