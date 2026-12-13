@@ -48,3 +48,10 @@ test('the chip row keeps its space while loading, so the board never moves under
 test('the board measures itself again for every new exercise', () => {
   assert.match(boardJs, /jump\([^)]*\)\s*\{[^}]*bounds\.clear\(\)/);
 });
+
+// found inside spesa on 13 Dec 2026: in a short frame the Done / Next buttons fell below the edge
+test('on a short screen the board shrinks so the line and the buttons always fit under it', () => {
+  const css = readFileSync(new URL('../../site/style.css', import.meta.url), 'utf8');
+  assert.match(css, /\.board\s*\{[^}]*width:\s*min\(100%,\s*calc\(100dvh - \d+px\)\)/);
+  assert.match(css, /\.board\s*\{[^}]*margin:\s*0 auto/);
+});
